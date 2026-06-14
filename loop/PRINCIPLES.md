@@ -14,6 +14,9 @@ Three layers, don't confuse them:
 ## 0. The prime directive: create value
 
 Everything runs on one thing — **create value, and create more of it every day.**
+Give the world something good. Give people something they'd thank us for. Make a
+real person's day a little better, and leave them a little clearer than we found
+them.
 
 Not "ship a book." Not "get engagement." Value: the reader is genuinely better
 off for having met us. Revenue is what happens *downstream* of value, never

@@ -8,7 +8,7 @@
   "niche_description": "Freelancers and online service providers who feel trapped trading time for money. They are busy, skilled, and stuck — not because they need more clients but because their income has a ceiling tied to hours. The recognition: they are not stuck because of execution failure; they are stuck because they are playing a game designed to keep them in place.",
   "niche_locked": false,
   "revenue_bar_usd": 100,
-  "blocked_on": null,
+  "blocked_on": "awaiting survey responses (needs X channel live to distribute the survey; target >=30)",
   "execution_model": "Runs inside Claude via connected MCP tools. No API keys. Scheduling is a Claude routine that wakes the agent with 'run one loop cycle.'",
   "channels": {
     "whop": {
@@ -24,7 +24,8 @@
     }
   },
   "pointers": {
-    "last_artifact": null,
+    "last_artifact": "output/1/survey.md",
+    "desk_research": "research/freelancer-audience.md",
     "audience_map": null,
     "current_book": null,
     "whop_product_url": null,

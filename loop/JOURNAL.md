@@ -66,3 +66,17 @@ Entry template:
   research.md, research/README.md, loop/metrics/posts.csv, .claude/skills/
   business-advisor, plus edits across index/improve/distribute/LOOP.
 - Next: research — design the freelancer survey.
+
+## Cycle 1 · research · 2026-06-14
+- Did: Ran the research phase for real. Did sourced desk research on the
+  freelancer time-trap (real public language, not from my head) →
+  research/freelancer-audience.md, then designed the 5-question survey grounded in
+  it → output/1/survey.md. Folded "study a specific operator" into research.md as
+  mode 3. Sharpened PRINCIPLES §0 with the owner's "give the world something good"
+  framing. No new complexity added — used the system we already built.
+- Better: the business now has its first real, sourced artifacts instead of just
+  scaffolding — the loop is running, not just installed.
+- Expected: survey confirms the "became the job" angle is sharpest and a mid
+  ($19–39) tier; ≥30 responses once the X channel distributes it.
+- Output: research/freelancer-audience.md, output/1/survey.md.
+- Next: collect ≥30 responses (blocked on X channel), then analyze-audience.

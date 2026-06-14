@@ -12,7 +12,7 @@ The knowledge of how to go from small to big is already out there
 (Principle 5). This playbook pulls it in, filters it for what actually applies to
 us, and folds it into the craft so future cycles inherit it.
 
-## Two modes
+## Three modes
 
 1. **Targeted upgrade.** Pick the *one* component most worth improving — usually
    the weakest metric (lowest opt-in or conversion) or the highest-leverage step.
@@ -22,6 +22,13 @@ us, and folds it into the craft so future cycles inherit it.
    a channel we're not using, a funnel pattern, a pricing model, a prompting
    technique. Breadth over depth. Output a shortlist of candidate experiments for
    the backlog.
+3. **Study a specific operator.** Deep-research one person worth learning from
+   (e.g. Steve Jobs on product taste, Bezos on customer obsession, Dan Martell on
+   productizing, Tony Robbins on emotional clarity). Extract their *actual
+   principles and methods* — not quotes, methods. When two operators contradict,
+   resolve it by our filter: **whichever creates more genuine value for the reader
+   and aligns with `loop/PRINCIPLES.md` wins.** Fold the survivor into the craft.
+   Study one at a time; depth beats a name-drop list.
 
 ## Sources, in order of trust
 
