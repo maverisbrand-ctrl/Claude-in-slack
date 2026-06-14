@@ -1,0 +1,25 @@
+{
+  "$schema": "./state.schema.json",
+  "business": "Closed-Loop Claude — Autonomous E-Book Business",
+  "cycle": 0,
+  "phase": "plan",
+  "autonomy": "supervised",
+  "niche": null,
+  "niche_locked": false,
+  "revenue_bar_usd": 100,
+  "blocked_on": null,
+  "pointers": {
+    "last_artifact": null,
+    "audience_map": null,
+    "current_book": null,
+    "whop_product_url": null
+  },
+  "current_hypothesis": null,
+  "totals": {
+    "cycles_completed": 0,
+    "books_published": 0,
+    "revenue_usd": 0
+  },
+  "updated_at": "2026-06-14T00:00:00Z",
+  "notes": "Fresh install. Set `niche` and flip `autonomy` to `auto` once credentials are wired and you trust the loop. Phase begins at `plan`: the agent's first real move is to choose a niche and design the research survey."
+}

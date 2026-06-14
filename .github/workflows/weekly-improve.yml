@@ -1,0 +1,46 @@
+name: Weekly Improvement Pass
+
+# Once a week, runs the self-improvement deep-pass: prune learnings, refactor the
+# weakest playbook, reconcile STATE/JOURNAL/metrics. This is what makes the loop
+# compound instead of drift.
+on:
+  schedule:
+    - cron: "0 15 * * 0"   # Sundays 15:00 UTC — adjust as needed
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: closed-loop-claude
+  cancel-in-progress: false
+
+jobs:
+  improve:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Run the improvement deep-pass
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_args: |
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash"
+          prompt: |
+            You are the operator of this autonomous e-book business.
+            Read CLAUDE.md, then run the WEEKLY DEEP-PASS in
+            playbooks/improve.md across this week's cycles:
+              1. Prune loop/LEARNINGS.md — resolve conflicts (keep stronger
+                 evidence), archive promoted+confirmed lessons, close stale
+                 hypotheses. Keep it short enough to read in full.
+              2. Refactor the playbook behind the worst metric trend.
+              3. Reconcile loop/STATE.json, loop/JOURNAL.md, and
+                 loop/metrics/metrics.csv so cycle counts and totals agree.
+              4. Sanity-check for degradation (knowledge/07): no fabricated
+                 metrics, no method rewritten on a single data point, no
+                 over-generalized niche lessons.
+            Commit and push your changes with a clear message.
+        env:
+          WHOP_API_KEY: ${{ secrets.WHOP_API_KEY }}

@@ -1,0 +1,45 @@
+name: Daily Loop Tick
+
+# Wakes the autonomous business once a day and advances the current phase by one
+# well-executed move. Also runnable on demand from the Actions tab.
+on:
+  schedule:
+    - cron: "0 14 * * *"   # 14:00 UTC daily — adjust to your cadence/timezone
+  workflow_dispatch: {}
+
+# The agent must commit its artifacts and state back to the repo.
+permissions:
+  contents: write
+
+concurrency:
+  group: closed-loop-claude   # never run two loop ticks at once
+  cancel-in-progress: false
+
+jobs:
+  loop:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Run one loop cycle
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # Optional — present only enables `auto` publishing to Whop.
+          # Read from env inside the agent; never written to a committed file.
+          claude_args: |
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash"
+          prompt: |
+            You are the operator of this autonomous e-book business.
+            Read CLAUDE.md first, then loop/STATE.json and loop/BACKLOG.md.
+            Run EXACTLY ONE phase of the closed loop for the current phase,
+            following the matching playbook in playbooks/.
+            Respect the `autonomy` guardrail in STATE.json: if it is
+            "supervised", stage any real-world action (publishing, pricing)
+            instead of going live.
+            When done: update loop/STATE.json, append to loop/JOURNAL.md, add a
+            metrics row if measuring, write a lesson if learning, then commit
+            and push your changes. Do not roll into the next phase.
+        env:
+          WHOP_API_KEY: ${{ secrets.WHOP_API_KEY }}

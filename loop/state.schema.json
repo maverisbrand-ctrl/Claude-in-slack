@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Closed-Loop Claude business state",
+  "type": "object",
+  "required": ["cycle", "phase", "autonomy"],
+  "properties": {
+    "business": { "type": "string" },
+    "cycle": { "type": "integer", "minimum": 0 },
+    "phase": {
+      "type": "string",
+      "enum": ["plan", "research", "produce", "publish", "measure", "learn"]
+    },
+    "autonomy": {
+      "type": "string",
+      "enum": ["supervised", "auto"],
+      "description": "supervised = stage real-world actions for approval; auto = execute and log"
+    },
+    "niche": { "type": ["string", "null"] },
+    "niche_locked": { "type": "boolean" },
+    "revenue_bar_usd": {
+      "type": "number",
+      "description": "Revenue a cycle must clear before fanning out to a second niche"
+    },
+    "blocked_on": { "type": ["string", "null"] },
+    "pointers": {
+      "type": "object",
+      "properties": {
+        "last_artifact": { "type": ["string", "null"] },
+        "audience_map": { "type": ["string", "null"] },
+        "current_book": { "type": ["string", "null"] },
+        "whop_product_url": { "type": ["string", "null"] }
+      }
+    },
+    "current_hypothesis": { "type": ["string", "null"] },
+    "totals": {
+      "type": "object",
+      "properties": {
+        "cycles_completed": { "type": "integer" },
+        "books_published": { "type": "integer" },
+        "revenue_usd": { "type": "number" }
+      }
+    },
+    "updated_at": { "type": "string", "format": "date-time" }
+  }
+}
