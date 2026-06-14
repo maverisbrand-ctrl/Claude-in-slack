@@ -1,10 +1,11 @@
 {
   "$schema": "./state.schema.json",
   "business": "Closed-Loop Claude — Autonomous E-Book Business",
-  "cycle": 0,
-  "phase": "plan",
-  "autonomy": "supervised",
-  "niche": null,
+  "cycle": 1,
+  "phase": "research",
+  "autonomy": "auto",
+  "niche": "freelancers-time-trap",
+  "niche_description": "Freelancers and online service providers who feel trapped trading time for money. They are busy, skilled, and stuck — not because they need more clients but because their income has a ceiling tied to hours. The recognition: they are not stuck because of execution failure; they are stuck because they are playing a game designed to keep them in place.",
   "niche_locked": false,
   "revenue_bar_usd": 100,
   "blocked_on": null,
@@ -14,12 +15,12 @@
     "current_book": null,
     "whop_product_url": null
   },
-  "current_hypothesis": null,
+  "current_hypothesis": "This niche has strong purchase intent (freelancers actively search for productization help), clear emotional pain (the time-ceiling trap), and an audience that has already spent money on courses/books — HOW MUCH will skew mid. Expected: ≥30 survey responses within 2 weeks via a DM-bot or lead magnet channel. (prior — no data yet)",
   "totals": {
     "cycles_completed": 0,
     "books_published": 0,
     "revenue_usd": 0
   },
-  "updated_at": "2026-06-14T00:00:00Z",
-  "notes": "Fresh install. Set `niche` and flip `autonomy` to `auto` once credentials are wired and you trust the loop. Phase begins at `plan`: the agent's first real move is to choose a niche and design the research survey."
+  "updated_at": "2026-06-14T15:36:00Z",
+  "notes": "Niche chosen by the system: freelancers in the time-trap. Autonomy set to auto — WHOP_API_KEY must be present in the environment for live publishing; if missing, publish phase falls back to supervised automatically. Daily loop runs at 14:00 UTC; weekly improve pass runs Sundays 15:00 UTC."
 }

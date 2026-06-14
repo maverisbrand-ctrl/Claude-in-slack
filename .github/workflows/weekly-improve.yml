@@ -21,26 +21,44 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Run the improvement deep-pass
         uses: anthropics/claude-code-action@v1
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
-          claude_args: |
-            --allowedTools "Read,Edit,Write,Glob,Grep,Bash"
+          claude_args: --allowedTools "Read,Edit,Write,Glob,Grep,Bash"
           prompt: |
-            You are the operator of this autonomous e-book business.
-            Read CLAUDE.md, then run the WEEKLY DEEP-PASS in
-            playbooks/improve.md across this week's cycles:
-              1. Prune loop/LEARNINGS.md — resolve conflicts (keep stronger
-                 evidence), archive promoted+confirmed lessons, close stale
-                 hypotheses. Keep it short enough to read in full.
-              2. Refactor the playbook behind the worst metric trend.
-              3. Reconcile loop/STATE.json, loop/JOURNAL.md, and
-                 loop/metrics/metrics.csv so cycle counts and totals agree.
-              4. Sanity-check for degradation (knowledge/07): no fabricated
-                 metrics, no method rewritten on a single data point, no
-                 over-generalized niche lessons.
-            Commit and push your changes with a clear message.
+            You are the operator of the Closed-Loop Claude autonomous e-book business.
+            Read CLAUDE.md in full, then run the WEEKLY DEEP-PASS from
+            playbooks/improve.md:
+
+            1. PRUNE loop/LEARNINGS.md
+               - Resolve conflicts: keep the lesson with stronger evidence, delete
+                 the weaker.
+               - Archive lessons that are promoted into a playbook AND confirmed
+                 over ≥2 cycles (move to a ## Archived section, don't delete).
+               - Close stale hypotheses (>4 weeks with no data).
+               - The file must stay short enough to read in full at session start.
+
+            2. REFACTOR the one playbook behind the worst metric trend this week.
+               Read loop/metrics/metrics.csv, identify the weakest signal
+               (lowest opt-in_rate or free_to_paid_rate), trace it to a cause
+               (knowledge/07-self-improvement.md symptom→cause table), and edit
+               the relevant playbook step. Note the change with a one-line
+               changelog comment.
+
+            3. RECONCILE state: confirm loop/STATE.json, loop/JOURNAL.md, and
+               loop/metrics/metrics.csv agree on cycle count and revenue totals.
+               Fix any drift.
+
+            4. DEGRADATION CHECK (knowledge/07):
+               - No fabricated metrics in any row?
+               - No playbook rewritten on a single data point?
+               - Niche-specific lessons not over-generalized?
+               - LEARNINGS.md readable in <2 minutes?
+
+            Commit all changes with a clear message and push.
         env:
           WHOP_API_KEY: ${{ secrets.WHOP_API_KEY }}
