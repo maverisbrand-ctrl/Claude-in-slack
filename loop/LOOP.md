@@ -71,6 +71,7 @@ markdown sources — see `.gitignore`.
 ```
 ## Cycle <n> · <phase> · <YYYY-MM-DD>
 - Did: <one line>
+- Better: <the one thing this run made better — required>
 - Expected: <hypothesis or prediction, with the data it rests on>
 - Output: <path>
 - Next: <the phase that follows>

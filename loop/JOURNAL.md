@@ -8,6 +8,7 @@ Entry template:
 ```
 ## Cycle <n> · <phase> · <YYYY-MM-DD>
 - Did: <one line>
+- Better: <the one thing this run made better — required>
 - Expected: <hypothesis / prediction + the data it rests on>
 - Output: <path>
 - Next: <following phase>
@@ -48,3 +49,20 @@ Entry template:
   knowledge/06 + 08, knowledge/00-index.
 - Next: research — design the survey (unchanged). Distribute will activate once a
   product is live and/or the external channel is connected.
+
+## Cycle 1 · upgrade-vision · 2026-06-14
+- Did: Encoded the owner's vision into the system. Added the prime directive
+  (create value, better every day) as CLAUDE.md §0; created loop/PRINCIPLES.md
+  (the constitution), knowledge/09-voice-and-character.md (anti-spam persona with
+  good traits), SYSTEM-MAP.md (overview + cheap context tiers for parallel chats),
+  playbooks/research.md + research/ (learn from the world), posts.csv + scoring in
+  the learn loop (posts improve by value, not vanity), and a business-advisor
+  skill. Threaded the `Better:` line through journal/done.
+- Better: the whole system now optimizes for value, not output — and there is a
+  single map to see how it fits together.
+- Expected: future runs make one real improvement each, refuse spam by default,
+  and a fresh chat can orient from ~2 files instead of the whole repo.
+- Output: CLAUDE.md, loop/PRINCIPLES.md, SYSTEM-MAP.md, knowledge/09, playbooks/
+  research.md, research/README.md, loop/metrics/posts.csv, .claude/skills/
+  business-advisor, plus edits across index/improve/distribute/LOOP.
+- Next: research — design the freelancer survey.

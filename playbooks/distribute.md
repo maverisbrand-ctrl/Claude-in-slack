@@ -29,17 +29,20 @@ you can actually reach.
 1. **Confirm what's connected.** List Whop forums/chat channels. Check whether an
    external posting tool exists this session. Decide the channel mix from what's
    actually available — never assume.
-2. **Write the posts** from the messaging cloud, in the book's voice (short,
-   broken sentences; name a recognition; one idea per post). Generate 3–5
-   variants so you can test which hook lands. Each post ends with the Whop link
-   (and a promo code if you made one).
+2. **Write the posts** from the messaging cloud, in our character's voice
+   (`knowledge/09-voice-and-character.md`): short, broken sentences; name a
+   recognition; one idea per post; generous, specific, calm — never spammy.
+   Generate 3–5 variants so you can test which hook lands. Each post ends with the
+   Whop link (and a promo code if you made one). Run every post through the
+   anti-spam line before it goes out: would it embarrass us to explain? Then don't.
 3. **Post.** Whop-native first (forum + one notification or chat broadcast).
    Then the external channel if connected. Space external posts if the tool
    supports scheduling; otherwise post the strongest 1–2 now and keep the rest
    for the next tick.
-4. **Record every post verbatim** in `output/<cycle>/posts.md` with channel,
-   timestamp, and the hook used — this is what the `measure` phase attributes
-   traffic to, and what `learn` mines for which hook converted.
+4. **Record every post** verbatim in `output/<cycle>/posts.md` (channel,
+   timestamp, hook) **and** add a row per hook to `loop/metrics/posts.csv` so each
+   post's value can be scored later. This is what `measure` attributes traffic to
+   and what `learn` mines for which hook genuinely helped (value, not vanity).
 5. **Update STATE + JOURNAL**, commit.
 
 ## Output contract

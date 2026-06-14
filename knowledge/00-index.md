@@ -13,6 +13,7 @@ actionable method. Read on demand — don't load everything every session.
 | `06-whop-playbook.md` | You are **publishing**, pricing, or building the sales page on Whop (incl. the live Whop MCP capabilities). |
 | `07-self-improvement.md` | You are running the **learn** phase, or the weekly improvement pass. |
 | `08-distribution.md` | You are **distributing** — posting to drive traffic to a live product. |
+| `09-voice-and-character.md` | You are writing anything public — defines who we are, our traits, and the anti-spam line. |
 
 ## The chain these files form
 

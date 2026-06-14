@@ -16,14 +16,20 @@ playbook so the next session inherits it automatically.
 2. **Diagnose to a cause, not a symptom.** Use the symptom→cause table in
    `knowledge/07`. "Low opt-in" is a symptom; "the cover promised a lecture" is a
    cause. Stop only when you've named something a playbook edit could fix.
-3. **Write one lesson** in `LEARNINGS.md`: *When X, do Y, because Z. (cycle N,
+3. **Score the posts.** Read `loop/metrics/posts.csv`. Which hooks drove real
+   value (opt-ins/conversions, not just likes)? Mark each `keep`/`kill`/`iterate`.
+   Study *why* the winner landed; the pattern becomes a note in
+   `knowledge/09-voice-and-character.md` or a lesson. This is how posts get better
+   over time — not by chasing engagement, but by learning what genuinely helped.
+4. **Write one lesson** in `LEARNINGS.md`: *When X, do Y, because Z. (cycle N,
    metric)*. Tag it general or niche-specific.
-4. **Promote it.** Edit the playbook whose behavior should change, so a future
+5. **Promote it.** Edit the playbook whose behavior should change, so a future
    session does the better thing without reading the lesson. Note the cycle +
-   lesson in that playbook (a one-line changelog comment).
-5. **Update STATE.** `totals.cycles_completed += 1`, clear
+   lesson in that playbook (a one-line changelog comment). A tactic that holds
+   across multiple cycles can be promoted up to `loop/PRINCIPLES.md`.
+6. **Update STATE.** `totals.cycles_completed += 1`, clear
    `current_hypothesis`, set `phase` → `plan`, increment `cycle`.
-6. **Log & commit.**
+7. **Log & commit.** Include the `Better:` line.
 
 ## Weekly deep-pass (run by `weekly-improve.yml`)
 
