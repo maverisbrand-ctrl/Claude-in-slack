@@ -5,6 +5,27 @@ and storefront for digital products, memberships, and communities. For this
 business it is where the funnel book is delivered and where the paid offer behind
 it is sold.
 
+## How you reach Whop: the MCP, directly
+
+Whop is a **live MCP connection** in this Claude environment. You operate the
+business by calling Whop tools directly — no API key, no external service, no
+staging step. Discover what's available with `list_api_endpoints`; get a call's
+shape with `get_api_endpoint_schema`; run it with `invoke_api_endpoint`. The
+surface you actually have includes:
+
+| Job | Tools |
+|-----|-------|
+| Sell | `create_products`, `create_plans`, `update_products`, `update_plans` |
+| Discount / urgency | `create_promo_codes`, `list_promo_codes` |
+| Build a deeper offer | `create_courses`, `create_course_chapters`, `create_course_lessons` |
+| **Distribute (post)** | `create_forum_posts`, `create_messages`, `create_notifications` |
+| Measure | `list_payments`, `list_members`, `list_memberships`, `retrieve_reviews` |
+| Service | `refund_payments`, `create_support_channels` |
+
+This means publishing **and** distribution **and** measurement all happen inside
+Claude. Before any phase that touches Whop, confirm the tools are present, then
+read the schema before invoking — don't guess argument shapes.
+
 ## The funnel shape
 
 ```
@@ -61,16 +82,14 @@ The agent runs `playbooks/publish-whop.md`. Two modes, set by `autonomy` in
 `STATE.json`:
 
 - **`supervised`** — produce the publish-ready bundle (PDF, sales-page copy,
-  price, cover) and stage it; open a PR or leave it in `output/` for human
-  approval. **Do not go live.**
-- **`auto`** — if `WHOP_API_KEY` is present in the environment, create/update the
-  product via the Whop API, attach the PDF, set price and copy, publish, and
-  record the live URL in `STATE.json`. Always log the action in `JOURNAL.md`.
+  price, cover) and stage it in `output/` for human approval. **Do not go live.**
+- **`auto`** — publish through the Whop MCP: `create_products` for the listing,
+  `create_plans` for the price/tier, attach the book, then record the live URL in
+  `STATE.json`. Always log the action in `JOURNAL.md`.
 
-> Whop exposes a developer API (REST/GraphQL) for managing products, checkout
-> links, and members. Read the key from `WHOP_API_KEY`; never commit it. When the
-> API contract is uncertain, fall back to producing the bundle and flag for human
-> publishing rather than guessing at endpoints.
+> Read each tool's schema with `get_api_endpoint_schema` before calling it —
+> don't guess argument shapes. If the Whop tools aren't available this session,
+> fall back to staging the bundle and flag it rather than failing silently.
 
 ## What to measure after publishing
 

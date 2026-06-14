@@ -9,18 +9,33 @@
   "niche_locked": false,
   "revenue_bar_usd": 100,
   "blocked_on": null,
+  "execution_model": "Runs inside Claude via connected MCP tools. No API keys. Scheduling is a Claude routine that wakes the agent with 'run one loop cycle.'",
+  "channels": {
+    "whop": {
+      "status": "connected",
+      "via": "mcp",
+      "capabilities": ["products", "plans", "promo_codes", "courses", "forum_posts", "chat_messages", "notifications", "payments", "members", "reviews"]
+    },
+    "external": {
+      "status": "pending",
+      "platform": "x-twitter",
+      "via": "mcp-connector",
+      "note": "Recommended channel for the freelancer audience. Connect a posting tool (e.g. Zapier MCP with an X 'Create Tweet' action, or a native X connector) on the scheduled routine. Until connected, the distribute phase runs Whop-native only and flags the gap."
+    }
+  },
   "pointers": {
     "last_artifact": null,
     "audience_map": null,
     "current_book": null,
-    "whop_product_url": null
+    "whop_product_url": null,
+    "whop_company_id": null
   },
-  "current_hypothesis": "This niche has strong purchase intent (freelancers actively search for productization help), clear emotional pain (the time-ceiling trap), and an audience that has already spent money on courses/books — HOW MUCH will skew mid. Expected: ≥30 survey responses within 2 weeks via a DM-bot or lead magnet channel. (prior — no data yet)",
+  "current_hypothesis": "This niche has strong purchase intent (freelancers actively search for productization help), clear emotional pain (the time-ceiling trap), and an audience that has already spent money on courses/books — HOW MUCH will skew mid. Expected: ≥30 survey responses within 2 weeks. (prior — no data yet)",
   "totals": {
     "cycles_completed": 0,
     "books_published": 0,
     "revenue_usd": 0
   },
-  "updated_at": "2026-06-14T15:36:00Z",
-  "notes": "Niche chosen by the system: freelancers in the time-trap. Autonomy set to auto — WHOP_API_KEY must be present in the environment for live publishing; if missing, publish phase falls back to supervised automatically. Daily loop runs at 14:00 UTC; weekly improve pass runs Sundays 15:00 UTC."
+  "updated_at": "2026-06-14T15:50:00Z",
+  "notes": "Whop runs fully via MCP (publish, post, measure) — no secrets needed. External traffic channel (X) is pending connection on the routine; owner is connecting it. Loop now has 7 phases: plan, research, produce, publish, distribute, measure, learn."
 }

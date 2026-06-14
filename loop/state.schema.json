@@ -8,7 +8,7 @@
     "cycle": { "type": "integer", "minimum": 0 },
     "phase": {
       "type": "string",
-      "enum": ["plan", "research", "produce", "publish", "measure", "learn"]
+      "enum": ["plan", "research", "produce", "publish", "distribute", "measure", "learn"]
     },
     "autonomy": {
       "type": "string",

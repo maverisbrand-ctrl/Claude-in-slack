@@ -1,57 +1,80 @@
 # Setup — Wiring the Autonomous Business
 
-This system is designed to run unattended. To get there, give it credentials, a
-niche, and a schedule. Three steps.
+This system runs **inside Claude**, using connected MCP tools. There are no API
+keys to paste and no external service to host. You connect channels as
+**connectors**, set a schedule, and the agent works the loop on its own.
 
-## 1. Secrets
+## 1. How it runs (the model)
 
-Add these as repository secrets (Settings → Secrets and variables → Actions):
+- The brain is Claude, reading `CLAUDE.md` and the `loop/` state each session.
+- **Whop** is a live MCP connection: the agent publishes products, sets prices,
+  makes promo codes, posts to forums/chat, pushes notifications, and reads all
+  sales metrics by calling Whop tools directly. No key handling.
+- **Scheduling** is a Claude **routine** that wakes the agent on a cadence with a
+  one-line prompt: *"Read CLAUDE.md and run one loop cycle."*
+- **State** lives in this repo (`loop/`), committed every phase, so each wake-up
+  continues where the last left off.
 
-| Secret | Required | Purpose |
-|--------|----------|---------|
-| `ANTHROPIC_API_KEY` | Yes | Lets the scheduled workflows run Claude. |
-| `WHOP_API_KEY` | For `auto` publishing | Lets the agent create/update Whop products and read sales metrics. Without it, publishing stays in `supervised` (staged for approval). |
+## 2. Connect the channels (connectors)
 
-Never commit these. The agent reads them from the environment only.
+Connectors are enabled **per session or per routine** in Claude Code on the web —
+the same way Whop and Notion are already connected here. For autonomous runs,
+enable them **on the routine** so scheduled sessions have them too.
 
-## 2. Choose autonomy and niche
+**Already connected:** Whop (publish + post + measure), Notion.
 
-Edit `loop/STATE.json`:
+**To connect — the external traffic channel (recommended: X / Twitter).**
+The freelancer audience lives on X, and the book's voice (short, recognition-style
+lines) is native to it. Give the agent a "post a tweet" capability one of two
+ways:
 
-- `autonomy`: start on `"supervised"` — the agent stages every real-world action
-  (publishing, pricing) for your approval instead of going live. Flip to
-  `"auto"` once you trust the loop and `WHOP_API_KEY` is set.
-- `niche`: leave `null` to let the agent's first `plan` phase choose one, or set
-  it yourself.
-- `revenue_bar_usd`: the revenue a single cycle must clear before the system is
-  allowed to start a second niche.
+- **Easiest — Zapier MCP.** At `mcp.zapier.com`, create an MCP server, add the
+  action **"X (Twitter): Create Tweet"** (optionally also a thread/LinkedIn/Gmail
+  action), and copy the generated MCP URL. In Claude Code on the web, open the
+  session/routine's **Connectors → Add custom connector**, paste the URL, and
+  enable it on the routine. One connection can cover X, LinkedIn, and email.
+- **Native connector.** If a first-party X (or LinkedIn) connector appears in your
+  Claude connector directory, enable it on the routine instead.
 
-## 3. Schedules
+Once it's connected, just tell me "the channel is connected" — I'll detect the new
+tool, make a test post, and start driving traffic in the `distribute` phase.
 
-Two workflows in `.github/workflows/` drive the loop unattended:
+> Connector traffic is routed through Anthropic's servers, so you don't need to
+> touch network allowlists. Auth is handled by the connector — never commit tokens
+> to this repo.
 
-- `daily-loop.yml` — once a day, advances the current phase by one move.
-- `weekly-improve.yml` — once a week, runs the self-improvement deep-pass:
-  prunes learnings, refactors weak playbooks, reconciles state.
+## 3. Choose autonomy and niche (`loop/STATE.json`)
 
-Both also accept a manual `workflow_dispatch` trigger so you can run a cycle on
-demand from the Actions tab. Adjust the cron lines to your timezone/cadence.
+- `autonomy`: `"auto"` (current) — the agent publishes and posts live, logging
+  every outward action to `JOURNAL.md`. Set `"supervised"` to stage outward
+  actions for your approval instead.
+- `niche`: currently `freelancers-time-trap` (chosen by the system).
+- `revenue_bar_usd`: revenue a cycle must clear before starting a second niche.
 
-> **Note on the Claude Code action.** The workflows invoke
-> `anthropics/claude-code-action`. Pin it to a version your org allows and grant
-> `contents: write` so the agent can commit its artifacts and state back to the
-> repo. If your environment runs Claude Code differently (e.g. Claude Code on the
-> web triggers), point that runner at the same prompt: *"Read CLAUDE.md and run
-> one loop cycle."*
+## 4. Set the schedule (a routine)
+
+Create a Claude routine pointed at this repo with the prompt:
+
+> Read CLAUDE.md, then run exactly one phase of the closed loop for the current
+> phase in loop/STATE.json. Follow the matching playbook, respect the autonomy
+> guardrail, commit your work, and stop.
+
+A daily cadence is plenty. Enable the Whop and external connectors on the routine.
+
+## Optional: GitHub Actions fallback
+
+`.github/workflows/` contains a daily + weekly workflow that run the loop via
+`anthropics/claude-code-action` with an `ANTHROPIC_API_KEY` secret. Use these
+**only** if you'd rather schedule via GitHub than a Claude routine — note that the
+Actions runner won't have the Whop/Notion/X MCP connectors unless you configure
+them there, so the Claude-routine path above is the primary, recommended mode.
 
 ## Optional: the SessionStart briefing hook
 
-A read-only hook script ships at `.claude/hooks/session-start.sh`. It prints the
-current cycle, phase, next backlog move, and last journal entry at the start of
-each session so every run — human or scheduled — starts oriented. It is **inert
-until you opt in.** To enable it, create `.claude/settings.json` yourself with
-the snippet below (this repo deliberately does **not** auto-install a settings
-file or any auto-running hook):
+A read-only hook at `.claude/hooks/session-start.sh` prints the current cycle,
+phase, next move, and last journal entry at session start. It's **inert until you
+opt in** by creating `.claude/settings.json` with this snippet (this repo does not
+auto-install any hook):
 
 ```json
 {
@@ -72,20 +95,8 @@ file or any auto-running hook):
 }
 ```
 
-Review it before enabling — a SessionStart hook runs automatically on every
-session, and the allowlist reduces permission prompts for git operations.
-
-## Running it by hand
-
-In Claude Code (web, desktop, CLI, or IDE), open this repo and say:
-
-> Run one loop cycle.
-
-The agent reads `CLAUDE.md`, checks `loop/STATE.json` + `loop/BACKLOG.md`, runs
-the playbook for the current phase, commits the result, and stops.
-
 ## What "done" looks like for a cycle
 
 `loop/STATE.json` advanced, a new `loop/metrics/metrics.csv` row, a lesson in
-`loop/LEARNINGS.md`, a `JOURNAL.md` entry, and a commit pushed — all without you
-touching anything.
+`loop/LEARNINGS.md`, a `JOURNAL.md` entry, posts copied to `output/<cycle>/posts.md`
+when distributing — and a commit pushed, all without you touching anything.

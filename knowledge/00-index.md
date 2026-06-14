@@ -10,16 +10,17 @@ actionable method. Read on demand — don't load everything every session.
 | `03-survey-design.md` | You are about to **research** — designing or revising a survey. |
 | `04-prompt-engineering.md` | You are writing a prompt for yourself or a sub-agent and want reliable output. |
 | `05-concise-writing.md` | You are writing anything a human reads — book pages, sales copy, journal entries. |
-| `06-whop-playbook.md` | You are **publishing**, pricing, or building the sales page on Whop. |
+| `06-whop-playbook.md` | You are **publishing**, pricing, or building the sales page on Whop (incl. the live Whop MCP capabilities). |
 | `07-self-improvement.md` | You are running the **learn** phase, or the weekly improvement pass. |
+| `08-distribution.md` | You are **distributing** — posting to drive traffic to a live product. |
 
 ## The chain these files form
 
 ```
-03 survey design ──▶ 02 audience analysis ──▶ 01 funnel book ──▶ 06 whop publish
-       (research)          (research)            (produce)          (publish)
-                                                                        │
-                          07 self-improvement ◀───────────────────── measure
+03 survey ──▶ 02 audience ──▶ 01 funnel book ──▶ 06 whop publish ──▶ 08 distribute
+ (research)    (research)       (produce)          (publish)           (distribute)
+                                                                            │
+                       07 self-improvement ◀──────────────────────────── measure
 ```
 
 `04 prompt-engineering` and `05 concise-writing` are cross-cutting — they apply

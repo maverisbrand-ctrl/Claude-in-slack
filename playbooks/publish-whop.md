@@ -23,15 +23,19 @@ fed by the audience's own words, and the free book wired to its CTA.
 3. **Assemble the bundle** in `output/<cycle>/`: `book.md` (+ exported PDF if the
    exporter is available), `sales-page.md`, `cover-brief.md`, price, tier.
 4. **Branch on autonomy:**
-   - `supervised` → **do not go live.** Open a PR / leave the bundle staged for
-     human approval. Note in JOURNAL that it awaits sign-off.
-   - `auto` → if `WHOP_API_KEY` is set, create/update the Whop product via the
-     API, attach the PDF, set price + copy, publish, capture the live URL. If the
-     key is missing or the API contract is unclear, fall back to `supervised`.
-5. **Wire the funnel.** Ensure the book's CTA page points at the Whop checkout
-   URL. Confirm the free lead magnet is genuinely valuable.
+   - `supervised` → **do not go live.** Leave the bundle staged for human
+     approval. Note in JOURNAL that it awaits sign-off.
+   - `auto` → publish through the **Whop MCP tools** directly (this is how you
+     run — see `knowledge/06-whop-playbook.md`): `create_products` for the
+     listing, `create_plans` for price/tier, attach the book, then capture the
+     live product URL. Confirm the Whop tools are available before starting; if
+     the connection is missing, fall back to `supervised` and note it.
+5. **Wire the funnel.** Ensure the book's CTA page points at the live Whop
+   checkout/product URL. Confirm the free lead magnet is genuinely valuable.
 6. **Record.** `STATE.json.pointers.whop_product_url`,
    `totals.books_published += 1` (only when actually live), JOURNAL entry, commit.
+7. **Hand off to `distribute`.** Publishing makes the product *exist*; the next
+   phase makes people *see* it. Set `phase` → `distribute`.
 
 ## Output contract
 
@@ -42,6 +46,6 @@ fed by the audience's own words, and the free book wired to its CTA.
 ## Guardrails
 
 - Never fabricate testimonials or proof.
-- Never commit `WHOP_API_KEY` or any secret.
+- Never commit any secret or credential.
 - Going live, price changes, and refunds are irreversible — honor `autonomy` and
   `CLAUDE.md` §10. When in doubt, stage and flag.

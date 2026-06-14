@@ -13,17 +13,14 @@ every lesson back to this repo so nothing is lost when the container resets.
 ## The closed loop
 
 ```
-        ┌────────────────────────────────────────────────┐
-        │                                                  │
-        ▼                                                  │
-   1. PLAN  ──▶  2. RESEARCH  ──▶  3. PRODUCE  ──▶  4. PUBLISH
-   pick the      survey the         write the         ship the
-   next move     audience           funnel book       offer to Whop
-        ▲                                                  │
-        │                                                  ▼
-   6. LEARN  ◀────────────────────────────────────  5. MEASURE
-   rewrite the playbooks,                            pull the numbers,
-   promote what worked                               read the signal
+   1. PLAN ─▶ 2. RESEARCH ─▶ 3. PRODUCE ─▶ 4. PUBLISH ─▶ 5. DISTRIBUTE
+   pick the    survey the      write the     ship to       post to drive
+   next move   audience        funnel book   Whop          traffic
+        ▲                                                       │
+        │                                                       ▼
+   7. LEARN ◀────────────────────────────────────────── 6. MEASURE
+   rewrite the playbooks,                                pull the numbers,
+   promote what worked                                   read the signal
 ```
 
 Each pass through the loop produces three things: **an artifact** (a survey, a
@@ -50,15 +47,22 @@ entire memory lives in version-controlled files:
 
 ## Running it
 
-**Automatically (the intended mode).** Scheduled GitHub Actions in
-`.github/workflows/` wake the agent on a cadence — a daily loop tick and a
-weekly self-improvement pass. They require repository secrets
-(`ANTHROPIC_API_KEY`, and optionally `WHOP_API_KEY`). See
-[`docs/SETUP.md`](docs/SETUP.md).
+It runs **inside Claude**, using connected MCP tools — no API keys to host. Whop
+is a live connection (publish, post, and measure all happen by calling Whop
+tools directly), and an external posting channel is added the same way, as a
+connector.
+
+**Automatically (the intended mode).** A Claude **routine** wakes the agent on a
+cadence with *"Read CLAUDE.md and run one loop cycle."* Connectors (Whop + your
+traffic channel) are enabled on the routine. See [`docs/SETUP.md`](docs/SETUP.md).
 
 **Manually.** Open this repo in Claude Code and say *"Run one loop cycle."* The
 agent reads `CLAUDE.md`, looks at `loop/STATE.json` and `loop/BACKLOG.md`, picks
 the next move, executes the relevant playbook, and commits the result.
+
+> A scheduled GitHub Actions fallback also lives in `.github/workflows/` if you'd
+> rather schedule there — but the Claude-routine path is primary, because that's
+> where the Whop and channel connectors live.
 
 ## Where to start reading
 

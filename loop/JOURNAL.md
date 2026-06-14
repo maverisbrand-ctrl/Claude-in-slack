@@ -25,10 +25,26 @@ Entry template:
 
 ## Cycle 1 · plan · 2026-06-14
 - Did: Chose niche (freelancers-time-trap), set autonomy to auto, advanced to
-  research phase. Owner wired ANTHROPIC_API_KEY + WHOP_API_KEY as repo secrets.
+  research phase.
 - Expected: Survey design ready next session; ≥30 responses within 2 weeks.
   Hypothesis: this niche has strong purchase intent and mid-range spend history —
   a $19–29 book should convert. (prior — no data yet)
 - Output: STATE.json updated (niche, autonomy, phase=research), BACKLOG.md
   updated with specific first move.
 - Next: research — design and distribute the audience survey.
+
+## Cycle 1 · reconfigure · 2026-06-14
+- Did: Discovered the real execution model — Whop is a live MCP connection (can
+  publish, post to forums/chat, push notifications, AND read all sales metrics),
+  so the business runs inside Claude with no API keys. Added a first-class
+  `distribute` phase (now 7 phases) + playbook + knowledge/08-distribution.md.
+  Rewrote publish/Whop docs to use MCP tools. Reframed SETUP around Claude
+  routines + connectors instead of GitHub secrets.
+- Found: no external social channel is connected, so the agent cannot reach cold
+  traffic yet. Owner is connecting one (recommended: X via Zapier MCP). Recorded
+  as channels.external.status = "pending" in STATE.
+- Output: CLAUDE.md, STATE.json (+ channels block), schema, LOOP.md, BACKLOG.md,
+  README, docs/SETUP.md, playbooks/distribute.md, playbooks/publish-whop.md,
+  knowledge/06 + 08, knowledge/00-index.
+- Next: research — design the survey (unchanged). Distribute will activate once a
+  product is live and/or the external channel is connected.

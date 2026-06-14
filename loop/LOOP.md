@@ -7,9 +7,9 @@ inputs, produces one output, updates state, logs, and commits.
 ## State machine
 
 ```
- plan ──▶ research ──▶ produce ──▶ publish ──▶ measure ──▶ learn ──┐
-   ▲                                                                │
-   └────────────────────────────────────────────────────────────────┘
+ plan ─▶ research ─▶ produce ─▶ publish ─▶ distribute ─▶ measure ─▶ learn ─┐
+   ▲                                                                        │
+   └────────────────────────────────────────────────────────────────────────┘
 ```
 
 `loop/STATE.json` holds the current `phase`. On each wake-up the agent reads it,
@@ -22,6 +22,7 @@ wraps from `learn` back to `plan`.
 | `research` | survey responses, niche | `playbooks/run-survey.md`, `analyze-audience.md` | `output/<cycle>/audience-map.md`, `messaging-cloud.md` |
 | `produce` | audience map, knowledge/01 | `playbooks/produce-ebook.md` | `output/<cycle>/book.md` (+ assets) |
 | `publish` | book, knowledge/06 | `playbooks/publish-whop.md` | live product or staged bundle; URL → STATE |
+| `distribute` | messaging cloud, product URL, knowledge/08 | `playbooks/distribute.md` | posts to channels + `output/<cycle>/posts.md` |
 | `measure` | live metrics | `playbooks/measure.md` | row → `metrics/metrics.csv` |
 | `learn` | hypothesis vs result | `playbooks/improve.md` | lesson → LEARNINGS, playbook edits |
 
@@ -58,6 +59,7 @@ output/
     book.md
     sales-page.md
     cover-brief.md
+    posts.md
     hypothesis.md
 ```
 

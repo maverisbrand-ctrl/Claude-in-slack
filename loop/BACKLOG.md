@@ -19,10 +19,12 @@ Format: `- [ ] (phase) move — why it matters`
   messaging cloud → `output/1/audience-map.md` + `messaging-cloud.md`.
 - [ ] (produce) Write the first funnel book from the audience map using
   `knowledge/01-funnel-book-blueprint.md` → `output/1/book.md`.
-- [ ] (publish) Write the Whop sales page and go live (autonomy = auto, use
-  WHOP_API_KEY from env) → live product URL recorded in STATE.
+- [ ] (publish) Write the Whop sales page and go live via the Whop MCP
+  (`create_products` + `create_plans`) → live product URL recorded in STATE.
+- [ ] (distribute) Post the launch hooks: Whop-native (forum + notification) now;
+  external channel (X) once the owner connects it → `output/1/posts.md`.
 - [ ] (measure) Record the first metrics row once the product has had ≥48h of
-  traffic.
+  traffic; attribute opt-ins to the posts that drove them.
 - [ ] (learn) Write the first lesson + edit one playbook.
 
 ## Later / icebox

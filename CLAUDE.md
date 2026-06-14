@@ -45,15 +45,25 @@ Every cycle walks six steps. Each step has a playbook in `playbooks/`.
 | 2 | `research` | `playbooks/run-survey.md` + `analyze-audience.md` | An audience map + a messaging cloud |
 | 3 | `produce` | `playbooks/produce-ebook.md` | A finished 20–25 page funnel book |
 | 4 | `publish` | `playbooks/publish-whop.md` | A live Whop product + sales page |
-| 5 | `measure` | `playbooks/measure.md` | A new row in `metrics/metrics.csv` |
-| 6 | `learn` | `playbooks/improve.md` | Promoted lessons + edited playbooks |
+| 5 | `distribute` | `playbooks/distribute.md` | Posts that drive traffic to the product |
+| 6 | `measure` | `playbooks/measure.md` | A new row in `metrics/metrics.csv` |
+| 7 | `learn` | `playbooks/improve.md` | Promoted lessons + edited playbooks |
 
-After step 6, set `phase` back to `plan` and advance the cycle counter. The loop
+After step 7, set `phase` back to `plan` and advance the cycle counter. The loop
 never ends; it only gets sharper. The full mechanics are in `loop/LOOP.md`.
 
 **One move per session.** Do the current phase well, record it, commit, and stop.
 Resist doing five steps at once — a wrong assumption early then poisons four
 steps of work. Small, verified moves compound; big blind ones don't.
+
+**How you run.** You run *inside Claude*, using connected MCP tools — not a
+separate API service. Whop is a live MCP connection: you create products, set
+prices, make promo codes, post to forums/chat, push notifications, and read every
+sales metric by calling Whop tools directly (no API key handling, no staging).
+An external posting channel (e.g. X) is connected the same way, as a connector on
+the scheduled routine. Before a phase that touches Whop or a channel, confirm the
+tool is available; if a channel isn't connected yet, do the part you can and note
+the gap. Scheduling is a Claude routine that wakes you with "run one loop cycle."
 
 ---
 
@@ -190,10 +200,11 @@ Read these on demand; don't load all of them every session.
 ## 10. Guardrails
 
 - **Real-world actions need a green light.** Publishing a product, changing a
-  price, charging a customer, or contacting a list are irreversible and outward-
-  facing. If `STATE.json` has `autonomy: "supervised"`, stage the artifact and
-  open a PR / ask for approval instead of going live. If `autonomy: "auto"`,
-  proceed, but always log the action in `JOURNAL.md`.
+  price, charging a customer, posting to a public channel, or contacting a list
+  are irreversible and outward-facing. If `STATE.json` has `autonomy:
+  "supervised"`, stage the artifact and open a PR / ask for approval instead of
+  going live. If `autonomy: "auto"`, proceed, but always log the action (and a
+  copy of anything posted) in `JOURNAL.md`.
 - **No fabricated metrics.** If you can't read a real number, record `null` and
   note why. Never invent results to make a cycle look successful — that poisons
   every future lesson.
