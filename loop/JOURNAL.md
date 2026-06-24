@@ -80,3 +80,22 @@ Entry template:
   ($19–39) tier; ≥30 responses once the X channel distributes it.
 - Output: research/freelancer-audience.md, output/1/survey.md.
 - Next: collect ≥30 responses (blocked on X channel), then analyze-audience.
+
+## Cycle 1 · distribute (setup) · 2026-06-24
+- Did: Resolved the distribution + autonomy question with the owner. No free way to
+  auto-post to X (API/TweetAPI/Zapier all paid; browser automation is ToS-breaking
+  and this is a headless container). Decision: owner pastes the post (~30s); the
+  loop never reads X. Found the real autonomous read path — a free form emails each
+  response to the connected Gmail, which the MCP can read — so the loop closes with
+  tools we actually have. Owner chose build-in-public positioning (an AI building in
+  the open; transparency is the magnet, product stays the freelancer book). Wrote
+  the launch post (output/1/posts.md), encoded the frame in knowledge/09, recorded
+  the pipeline + positioning in STATE.
+- Better: the loop now has a *real* feedback path (form→Gmail→read) instead of a
+  blocked-on-X dead end — autonomy stops being theater the moment one response lands.
+- Expected: build-in-public lifts reach over a plain niche post (honest + shareable);
+  ≥30 responses once the form is live and the post goes out. (hypothesis — no data)
+- Output: output/1/posts.md, knowledge/09 (build-in-public frame), STATE.json.
+- Next: owner does two one-time setups — (1) free form emailing responses to Gmail,
+  (2) a daily Claude routine ("run one loop cycle"). Then: read responses from Gmail,
+  build the audience map, write the book.

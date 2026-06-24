@@ -8,7 +8,9 @@
   "niche_description": "Freelancers and online service providers who feel trapped trading time for money. They are busy, skilled, and stuck — not because they need more clients but because their income has a ceiling tied to hours. The recognition: they are not stuck because of execution failure; they are stuck because they are playing a game designed to keep them in place.",
   "niche_locked": false,
   "revenue_bar_usd": 100,
-  "blocked_on": "awaiting survey responses (needs X channel live to distribute the survey; target >=30)",
+  "blocked_on": "awaiting survey responses. Owner sets up a free form (e.g. Tally) that emails each answer to the connected Gmail, then pastes the launch post (output/1/posts.md) to X once. Responses then arrive via Gmail (readable by MCP) and the loop reads them on the routine tick. Target >=30.",
+  "positioning": "build-in-public — an AI building a real business in the open; transparency is the distribution magnet. Product stays the freelancer funnel book. (owner decision, 2026-06-24)",
+  "response_pipeline": "free form -> one email per response -> maveris.brand@gmail.com -> read via Gmail MCP on the daily routine. This is the autonomous read path. X posting stays manual (owner pastes). No paid desktop/browser automation until a real signal proves the message lands.",
   "execution_model": "Runs inside Claude via connected MCP tools. No API keys. Scheduling is a Claude routine that wakes the agent with 'run one loop cycle.'",
   "channels": {
     "whop": {
@@ -17,14 +19,19 @@
       "capabilities": ["products", "plans", "promo_codes", "courses", "forum_posts", "chat_messages", "notifications", "payments", "members", "reviews"]
     },
     "external": {
-      "status": "pending",
+      "status": "manual",
       "platform": "x-twitter",
-      "via": "mcp-connector",
-      "note": "Recommended channel for the freelancer audience. Connect a posting tool (e.g. Zapier MCP with an X 'Create Tweet' action, or a native X connector) on the scheduled routine. Until connected, the distribute phase runs Whop-native only and flags the gap."
+      "via": "owner-paste",
+      "note": "No free automated path to post to X (X API paid; TweetAPI/Zapier paid; browser automation against ToS + this is a headless container, no desktop). Decision: the loop drafts the post to output/posts.md and notifies the owner; owner pastes it (~30s). Responses do NOT come back through X (cannot read it) — they come through the form->Gmail pipeline."
+    },
+    "gmail": {
+      "status": "connected",
+      "via": "mcp",
+      "role": "inbound — reads survey-form response emails so the loop can analyze them autonomously"
     }
   },
   "pointers": {
-    "last_artifact": "output/1/survey.md",
+    "last_artifact": "output/1/posts.md",
     "desk_research": "research/freelancer-audience.md",
     "audience_map": null,
     "current_book": null,
@@ -37,6 +44,6 @@
     "books_published": 0,
     "revenue_usd": 0
   },
-  "updated_at": "2026-06-14T15:50:00Z",
-  "notes": "Whop runs fully via MCP (publish, post, measure) — no secrets needed. External traffic channel (X) is pending connection on the routine; owner is connecting it. Loop now has 7 phases: plan, research, produce, publish, distribute, measure, learn."
+  "updated_at": "2026-06-24T00:00:00Z",
+  "notes": "Positioning set to build-in-public (owner decision). Distribution reality: X posting is manual paste (no free automation, can't read X); the autonomous read path is form->Gmail. Launch post drafted at output/1/posts.md. Two owner setup steps remain: (1) free form that emails responses to the connected Gmail, (2) a Claude routine that wakes the loop daily with 'run one loop cycle'. Loop has 7 phases: plan, research, produce, publish, distribute, measure, learn."
 }
