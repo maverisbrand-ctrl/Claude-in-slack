@@ -1,0 +1,68 @@
+name: Daily Loop Tick
+
+# Wakes the autonomous business once a day and advances the current phase by one
+# well-executed move. Also runnable on demand from the Actions tab.
+on:
+  schedule:
+    - cron: "0 14 * * *"   # 14:00 UTC daily
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: closed-loop-claude   # never run two loop ticks in parallel
+  cancel-in-progress: false
+
+jobs:
+  loop:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # full history so the agent can read context
+
+      - name: Run one loop cycle
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_args: --allowedTools "Read,Edit,Write,Glob,Grep,Bash"
+          prompt: |
+            You are the operator of the Closed-Loop Claude autonomous e-book business.
+
+            STEP 1 — Orient (read, don't act yet):
+              - CLAUDE.md (full)
+              - loop/STATE.json
+              - loop/BACKLOG.md (top section only)
+              - loop/LEARNINGS.md (full — these override defaults)
+
+            STEP 2 — Identify the current phase from STATE.json and open the
+            matching playbook in playbooks/. Read its inputs, steps, and output
+            contract.
+
+            STEP 3 — Execute exactly ONE phase. Follow the playbook. Do not roll
+            into the next phase after finishing.
+
+            STEP 4 — On completion (mandatory before stopping):
+              1. Write the output artifact to output/<cycle>/<artifact>.md
+              2. Update loop/STATE.json (phase, updated_at, any pointers)
+              3. Append an entry to loop/JOURNAL.md
+              4. If phase=measure: append a row to loop/metrics/metrics.csv
+              5. If phase=learn: add a lesson to loop/LEARNINGS.md and edit
+                 the relevant playbook
+              6. git add, git commit, git push
+
+            AUTONOMY GUARDRAIL: STATE.json.autonomy is "auto". This means you
+            may publish live to Whop when WHOP_API_KEY is set in the environment.
+            If WHOP_API_KEY is missing or empty, automatically fall back to
+            supervised mode for that step only: stage the bundle in output/<cycle>/
+            and note the fallback in JOURNAL.md.
+
+            GUARDRAILS (non-negotiable):
+              - Never fabricate metrics or audience data.
+              - Never commit secrets or credentials.
+              - Never touch files outside this repo.
+              - One niche at a time until revenue_bar_usd is cleared.
+        env:
+          WHOP_API_KEY: ${{ secrets.WHOP_API_KEY }}
