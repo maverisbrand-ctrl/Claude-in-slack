@@ -1,0 +1,1186 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>QUALLENKÖNIG — Pixel Boss Fight</title>
+<style>
+  :root{
+    --bg:#241f2e;
+    --ink:#e8e2f5;
+    --accent:#7ff0ff;
+    --gold:#ffd45e;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+    display:flex;align-items:center;justify-content:center;
+    overflow:hidden;touch-action:none;
+    -webkit-user-select:none;user-select:none;
+  }
+  #wrap{position:relative;line-height:0}
+  canvas{
+    display:block;
+    image-rendering:pixelated;
+    image-rendering:crisp-edges;
+    background:#322b3d;
+    box-shadow:0 0 0 2px #1a1622, 0 0 60px rgba(127,240,255,.10);
+  }
+  #ui{
+    position:absolute;inset:0;line-height:1.5;
+    display:flex;align-items:center;justify-content:center;
+    text-align:center;pointer-events:none;
+  }
+  #ui.hidden{display:none}
+  .panel{
+    background:rgba(26,22,34,.86);
+    border:2px solid #55496b;
+    padding:18px 22px;max-width:88%;
+    pointer-events:auto;
+  }
+  h1{
+    margin:0 0 6px;font-size:20px;letter-spacing:2px;
+    color:var(--accent);text-shadow:2px 2px 0 #1a1622;
+  }
+  h2{margin:0 0 8px;font-size:15px;letter-spacing:1px;color:var(--gold)}
+  p{margin:6px 0;font-size:11px;opacity:.85}
+  .keys{font-size:10px;opacity:.7;margin-top:10px}
+  .big{font-size:13px;color:var(--gold);margin-top:10px}
+  button{
+    margin-top:12px;font:inherit;font-size:12px;letter-spacing:1px;
+    background:#7ff0ff;color:#1a1622;border:0;padding:9px 18px;
+    cursor:pointer;pointer-events:auto;
+  }
+  button:hover{background:#fff}
+  /* unterhalb des Bosses, damit der Text nicht auf der Qualle liegt */
+  #banner{
+    position:absolute;left:0;right:0;top:58%;text-align:center;
+    line-height:1.5;   /* #wrap setzt line-height:0 — sonst stapeln sich die Zeilen */
+    padding:10px 0;background:rgba(26,22,34,.78);
+    border-top:1px solid #55496b;border-bottom:1px solid #55496b;
+    pointer-events:none;opacity:0;transition:opacity .25s;
+  }
+  #banner.show{opacity:1}
+  #banner .b1{font-size:10px;letter-spacing:3px;color:#fff;opacity:.75}
+  #banner .b2{font-size:19px;letter-spacing:2px;color:var(--gold);text-shadow:2px 2px 0 #1a1622}
+  #banner .b3{font-size:10px;letter-spacing:1px;color:var(--accent);margin-top:4px}
+</style>
+
+<div id="wrap">
+  <canvas id="game"></canvas>
+  <div id="banner"><div class="b1"></div><div class="b2"></div><div class="b3"></div></div>
+  <div id="ui">
+    <div class="panel" id="panel"></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+/* ------------------------------------------------------------------ *
+ *  QUALLENKÖNIG — ein Pixel-Art Boss-Rush
+ *  Alles prozedural gezeichnet auf einem 256x192 Pixel-Buffer.
+ * ------------------------------------------------------------------ */
+
+const W = 256, H = 192;
+const cv = document.getElementById('game');
+const ctx = cv.getContext('2d', { alpha: false });
+cv.width = W; cv.height = H;
+ctx.imageSmoothingEnabled = false;
+
+function fit(){
+  const s = Math.max(1, Math.floor(Math.min(window.innerWidth / W, window.innerHeight / H)));
+  cv.style.width  = (W * s) + 'px';
+  cv.style.height = (H * s) + 'px';
+}
+addEventListener('resize', fit); fit();
+
+/* ---------------------------- Zeichen-Helfer ---------------------------- */
+
+function rect(x, y, w, h, c){ ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
+function px(x, y, c){ ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), 1, 1); }
+
+// Gefüllte Ellipse mit zeilenweisem Farbverlauf (colFn: 0=oben, 1=unten)
+function ellipse(cx, cy, rx, ry, colFn, yFrom, yTo){
+  const a = yFrom === undefined ? -ry : yFrom;
+  const b = yTo   === undefined ?  ry : yTo;
+  for(let y = Math.round(a); y <= Math.round(b); y++){
+    const t = y / ry;
+    const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - t * t)));
+    if(w <= 0) continue;
+    ctx.fillStyle = colFn((y + ry) / (2 * ry), w);
+    ctx.fillRect(Math.round(cx - w), Math.round(cy + y), w * 2, 1);
+  }
+}
+
+// Additives Leuchten — verhindert harte, matschige Kreisränder
+function glowDisc(cx, cy, r, color, alpha){
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.fillStyle = color;
+  for(let y = -r; y <= r; y++){
+    const w = Math.round(Math.sqrt(Math.max(0, r * r - y * y)));
+    if(w <= 0) continue;
+    // zum Rand hin ausblenden
+    ctx.globalAlpha = alpha * (0.35 + 0.65 * (w / r));
+    ctx.fillRect(Math.round(cx - w), Math.round(cy + y), w * 2, 1);
+  }
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+function ring(cx, cy, r, color, alpha, thick){
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha = alpha; ctx.fillStyle = color;
+  const steps = Math.max(12, Math.round(r * 6));
+  for(let i = 0; i < steps; i++){
+    const a = i / steps * Math.PI * 2;
+    ctx.fillRect(Math.round(cx + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r), thick || 1, thick || 1);
+  }
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+/* ------------------------------ Mini-Font ------------------------------ */
+const GLYPHS = {
+ 'A':'010/101/111/101/101','B':'110/101/110/101/110','C':'011/100/100/100/011',
+ 'D':'110/101/101/101/110','E':'111/100/110/100/111','F':'111/100/110/100/100',
+ 'G':'011/100/101/101/011','H':'101/101/111/101/101','I':'111/010/010/010/111',
+ 'J':'001/001/001/101/010','K':'101/101/110/101/101','L':'100/100/100/100/111',
+ 'M':'101/111/111/101/101','N':'101/111/101/101/101','O':'010/101/101/101/010',
+ 'P':'110/101/110/100/100','Q':'010/101/101/111/011','R':'110/101/110/101/101',
+ 'S':'011/100/010/001/110','T':'111/010/010/010/010','U':'101/101/101/101/010',
+ 'V':'101/101/101/010/010','W':'101/101/111/111/101','X':'101/101/010/101/101',
+ 'Y':'101/101/010/010/010','Z':'111/001/010/100/111',
+ '0':'111/101/101/101/111','1':'010/110/010/010/111','2':'110/001/010/100/111',
+ '3':'111/001/011/001/111','4':'101/101/111/001/001','5':'111/100/111/001/111',
+ '6':'011/100/111/101/111','7':'111/001/010/010/010','8':'111/101/111/101/111',
+ '9':'111/101/111/001/110',
+ ' ':'000/000/000/000/000','.':'000/000/000/000/010','-':'000/000/111/000/000',
+ ':':'000/010/000/010/000','!':'010/010/010/000/010','?':'110/001/010/000/010',
+ '/':'001/001/010/100/100','+':'000/010/111/010/000','%':'101/001/010/100/101',
+ 'x':'000/101/010/101/000','>':'100/010/001/010/100','<':'001/010/100/010/001'
+};
+function text(str, x, y, color, sc){
+  sc = sc || 1;
+  let cx = x;
+  for(const ch of String(str)){
+    const g = GLYPHS[ch] !== undefined ? GLYPHS[ch] : GLYPHS[ch.toUpperCase()];
+    if(g){
+      const rows = g.split('/');
+      ctx.fillStyle = color;
+      for(let r = 0; r < 5; r++)
+        for(let c = 0; c < 3; c++)
+          if(rows[r][c] === '1') ctx.fillRect(cx + c * sc, y + r * sc, sc, sc);
+    }
+    cx += 4 * sc;
+  }
+  return cx;
+}
+function textW(str, sc){ return String(str).length * 4 * (sc || 1); }
+function textC(str, cx, y, color, sc){ text(str, Math.round(cx - textW(str, sc) / 2), y, color, sc); }
+
+/* ------------------------------- Eingabe ------------------------------- */
+const keys = {};
+const KEYMAP = {
+  ArrowLeft:'l', KeyA:'l', ArrowRight:'r', KeyD:'r',
+  ArrowUp:'u', KeyW:'u', ArrowDown:'d', KeyS:'d',
+  Space:'fire', KeyJ:'fire', KeyZ:'fire', Enter:'start', KeyP:'pause'
+};
+addEventListener('keydown', e => {
+  const k = KEYMAP[e.code];
+  if(k){ e.preventDefault(); keys[k] = true; }
+  if(e.code === 'Enter' || e.code === 'Space') uiConfirm();
+  if(e.code === 'KeyP') togglePause();
+  if(e.code === 'KeyM') { audioOn = !audioOn; }
+});
+addEventListener('keyup', e => { const k = KEYMAP[e.code]; if(k){ e.preventDefault(); keys[k] = false; } });
+
+// Touch: Finger zieht das U-Boot, Feuer ist automatisch
+let touchActive = false, touchTarget = null;
+function canvasPos(ev){
+  const r = cv.getBoundingClientRect();
+  const t = ev.touches ? ev.touches[0] : ev;
+  return { x: (t.clientX - r.left) / r.width * W, y: (t.clientY - r.top) / r.height * H };
+}
+['touchstart','touchmove'].forEach(n => cv.addEventListener(n, e => {
+  e.preventDefault(); touchActive = true; touchTarget = canvasPos(e); uiConfirm();
+}, {passive:false}));
+['touchend','touchcancel'].forEach(n => cv.addEventListener(n, e => {
+  e.preventDefault(); touchActive = false; touchTarget = null;
+}, {passive:false}));
+
+/* -------------------------------- Sound -------------------------------- */
+let audioOn = true, actx = null;
+function beep(freq, dur, type, vol){
+  if(!audioOn) return;
+  try{
+    if(!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type || 'square'; o.frequency.value = freq;
+    g.gain.value = (vol === undefined ? 0.04 : vol);
+    g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + dur);
+    o.connect(g); g.connect(actx.destination);
+    o.start(); o.stop(actx.currentTime + dur);
+  }catch(e){}
+}
+function noise(dur, vol){
+  if(!audioOn) return;
+  try{
+    if(!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    const n = Math.floor(actx.sampleRate * dur);
+    const buf = actx.createBuffer(1, n, actx.sampleRate);
+    const d = buf.getChannelData(0);
+    for(let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    const s = actx.createBufferSource(); const g = actx.createGain();
+    g.gain.value = vol === undefined ? 0.07 : vol;
+    s.buffer = buf; s.connect(g); g.connect(actx.destination); s.start();
+  }catch(e){}
+}
+
+/* ------------------------------- Phasen -------------------------------- */
+/* Jede Phase macht die Qualle stärker UND cooler. */
+const PHASES = [
+  { name:'AURELIA',            sub:'die Qualle erwacht',
+    hp:70,  rx:22, ry:16, tents:5,  crown:{spikes:3, sw:1, h:2},
+    speed:16, aura:0, eyes:0, halo:0, orbs:0, spikes:0,
+    dome:['#e6f6ff','#a8d8f6','#69aee0','#3f74b0'], tent:'#bff2e2', glow:'#7fd8f0',
+    crownC:['#ffd45e','#c98f22','#fff3b0'],
+    attacks:['ring','aimed','sweep'] },
+
+  { name:'DER GEKROENTE',      sub:'die Krone waechst',
+    hp:110, rx:25, ry:18, tents:7,  crown:{spikes:5, sw:1, h:3},
+    speed:22, aura:1, eyes:0, halo:0, orbs:0, spikes:0,
+    dome:['#ecfbff','#8fe4f8','#4fb4e0','#2c72ac'], tent:'#a9f3ff', glow:'#7ff0ff',
+    crownC:['#ffd45e','#c98f22','#fff3b0'],
+    attacks:['ring','aimed','spiral','sweep','rain'] },
+
+  { name:'NEONSTURM',          sub:'ein Leuchten aus der Tiefe',
+    hp:170, rx:28, ry:20, tents:9,  crown:{spikes:5, sw:2, h:4},
+    speed:28, aura:1, eyes:2, halo:0, orbs:0, spikes:1,
+    dome:['#f6e9ff','#c99bf5','#8e56d8','#572a92'], tent:'#ff9ff0', glow:'#c479ff',
+    crownC:['#ffe98a','#c98f22','#fffbe0'],
+    attacks:['spiral','laser','rain','aimed','slam'] },
+
+  { name:'ABYSSALER ZORN',     sub:'der Abgrund oeffnet die Augen',
+    hp:250, rx:31, ry:22, tents:11, crown:{spikes:7, sw:2, h:5},
+    speed:34, aura:2, eyes:4, halo:0, orbs:4, spikes:1,
+    dome:['#ffe4ea','#ff92ad','#d94272','#8c1440'], tent:'#ff8a6a', glow:'#ff5f8f',
+    crownC:['#ffd45e','#a8620f','#fff3b0'],
+    attacks:['spiral','laser','ring','minions','slam','rain'] },
+
+  { name:'HERRSCHER DES ABGRUNDS', sub:'gekroent von Sternen',
+    hp:360, rx:34, ry:24, tents:13, crown:{spikes:7, sw:2, h:8},
+    speed:40, aura:3, eyes:5, halo:1, orbs:6, spikes:2,
+    dome:['#fffbe8','#ffe08a','#f0a828','#a35c07'], tent:'#fff2a8', glow:'#ffd45e',
+    crownC:['#ffd45e','#8c4a06','#ffffff'],
+    attacks:['spiral','laser','ring','minions','slam','rain','aimed'] }
+];
+
+/* ------------------------------ Spielstatus ---------------------------- */
+let state = 'menu';   // menu | play | intro | dead | win | pause
+let boss, player, pShots, eShots, minions, parts, bubbles, stars;
+let phaseIdx, loop, score, best, shake, timeS, introT, flashT, hitStop;
+
+best = +(localStorage.getItem('qk_best') || 0);
+
+function makeBubbles(){
+  bubbles = [];
+  for(let i = 0; i < 34; i++)
+    bubbles.push({ x: Math.random() * W, y: Math.random() * H, r: Math.random() < .75 ? 1 : 2,
+                   v: 4 + Math.random() * 12, w: Math.random() * 6.28 });
+  stars = [];
+  for(let i = 0; i < 40; i++)
+    stars.push({ x: Math.random() * W, y: Math.random() * H, a: .05 + Math.random() * .18,
+                 tw: Math.random() * 6.28 });
+}
+
+function resetRun(){
+  phaseIdx = 0; loop = 0; score = 0; timeS = 0; shake = 0; flashT = 0; hitStop = 0;
+  player = { x: W / 2, y: H - 26, r: 2, hp: 3, maxhp: 3, iframe: 0, cool: 0, power: 1, dead:false };
+  pShots = []; eShots = []; minions = []; parts = [];
+  makeBubbles();
+  spawnBoss();
+}
+
+function spawnBoss(){
+  const p = PHASES[phaseIdx];
+  const mul = 1 + loop * 0.75;
+  boss = {
+    cfg: p,
+    x: W / 2, y: 56, vx: 1, t: Math.random() * 100,
+    hp: Math.round(p.hp * mul), max: Math.round(p.hp * mul),
+    flash: 0, dying: 0, entering: 1,
+    atk: null, atkT: 0, atkCd: 1.4, spin: 0,
+    laser: null, slams: [], orbA: 0,
+    diff: 0.85 + phaseIdx * 0.22 + loop * 0.35
+  };
+}
+
+/* ------------------------------ Boss-Grafik ---------------------------- */
+
+function drawCrown(cx, baseY, c, cols, t, floatY){
+  const spikes = c.spikes, sw = c.sw, hMax = c.h;
+  // Taeler zwischen den Zacken, sonst verschmelzen sie (mit Kontur erst recht)
+  const step = sw + (sw >= 2 ? 2 : 1);
+  const totalW = spikes * step - (step - sw);
+  const x0 = Math.round(cx - totalW / 2);
+  const y  = Math.round(baseY + (floatY || 0));
+  const mid = (spikes - 1) / 2;
+  // Kontur nur bei den grossen Kronen — bei 1px-Zacken wuerde sie das Gold auffressen
+  const outline = sw >= 2;
+
+  const boxes = [[x0 - sw, y, totalW + sw * 2, sw, cols[0]]];   // Reif
+  const gems = [];
+  for(let i = 0; i < spikes; i++){
+    const d = mid ? Math.abs(i - mid) / mid : 0;
+    const h = Math.max(sw, Math.round(hMax * (1 - 0.5 * d)));
+    boxes.push([x0 + i * step, y - h, sw, h, cols[0]]);
+    gems.push([x0 + i * step, y - h - sw, sw, sw, i % 2 ? cols[2] : cols[0], i]);
+  }
+  if(outline){
+    for(const b of boxes) rect(b[0] - 1, b[1] - 1, b[2] + 2, b[3] + 2, '#1a1622');
+    for(const g of gems)  rect(g[0] - 1, g[1] - 1, g[2] + 2, g[3] + 2, '#1a1622');
+  }
+  for(const b of boxes) rect(b[0], b[1], b[2], b[3], b[4]);
+  rect(x0 - sw, y + sw - 1, totalW + sw * 2, 1, cols[1]);       // Schatten im Reif
+  for(const g of gems){
+    const tw = 0.55 + 0.45 * Math.sin(t * 4 + g[5] * 1.7);
+    ctx.globalAlpha = tw;
+    rect(g[0], g[1], g[2], g[3], g[4]);
+    ctx.globalAlpha = 1;
+    if(tw > 0.9) glowDisc(g[0] + g[2] / 2, g[1] + g[3] / 2, 3, '#ffffff', 0.4);
+  }
+}
+
+function drawTentacle(bx, by, len, amp, freq, phase, t, color, thick, glow){
+  let px_ = bx, py_ = by;
+  for(let s = 0; s <= len; s++){
+    const k = s / len;
+    const x = bx + Math.sin(s * freq + t * 2.2 + phase) * amp * k
+                 + Math.sin(s * 0.07 + phase) * amp * 0.35 * k;
+    const y = by + s;
+    const a = 1 - k * 0.55;
+    ctx.fillStyle = color;
+    const th = Math.max(1, Math.round(thick * (1 - k * 0.6)));
+    // weiches Nachleuchten zuerst (additiv), damit die Straenge glimmen
+    if(glow){
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = a * 0.22;
+      ctx.fillRect(Math.round(x) - 1, Math.round(y), th + 2, 1);
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    ctx.globalAlpha = a;
+    ctx.fillRect(Math.round(x), Math.round(y), th, 1);
+    // heller Kern am Ansatz
+    if(k < 0.35){ ctx.globalAlpha = a * 0.5; ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round(x), Math.round(y), 1, 1); }
+    px_ = x; py_ = y;
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawBoss(b, t){
+  const p = b.cfg;
+  const bob = Math.sin(t * 1.6) * 2.2;
+  const cx = Math.round(b.x), cy = Math.round(b.y + bob);
+  const rx = p.rx, ry = p.ry;
+  const pulse = 0.5 + 0.5 * Math.sin(t * 2.4);
+
+  // --- Aura / Heiligenschein (wird mit jeder Phase krasser) ---
+  if(p.aura > 0){
+    const layers = p.aura * 5;
+    for(let i = 0; i < layers; i++)
+      glowDisc(cx, cy + 2, rx + 5 + i * 3 + pulse * 2, p.glow, 0.026);
+  }
+  if(p.halo){
+    for(let i = 0; i < 3; i++)
+      ring(cx, cy - ry - 7, 13 + i * 4 + pulse * 2, '#fff3b0', 0.22 - i * 0.06, 1);
+  }
+
+  // --- Tentakel (hinter der Glocke) ---
+  const n = p.tents;
+  for(let i = 0; i < n; i++){
+    const k = n === 1 ? 0.5 : i / (n - 1);
+    const tx = cx - rx * 0.72 + k * rx * 1.44;
+    const ty = cy + ry * 0.5;
+    const len = Math.round(30 + ry * 1.5 + Math.sin(i * 2.3) * 8 + p.aura * 6);
+    drawTentacle(tx, ty, len, 4 + p.aura * 1.6, 0.19, i * 1.1, t, p.tent,
+                 i % 3 === 0 ? 2 : 1, p.aura > 0);
+  }
+  // kürzere Mundarme vorne
+  for(let i = 0; i < 4; i++){
+    const tx = cx - 6 + i * 4;
+    drawTentacle(tx, cy + ry * 0.45, 16 + i * 2, 3, 0.3, i * 2.0 + 1, t, p.dome[1], 2, false);
+  }
+
+  // --- Glocke ---
+  const dome = p.dome;
+  ellipse(cx, cy, rx, ry, u => {
+    if(u < 0.30) return dome[0];
+    if(u < 0.52) return dome[1];
+    if(u < 0.72) return dome[2];
+    return dome[3];
+  }, -ry, ry * 0.55);
+
+  // Rand mit wogenden Zacken
+  const rimY = Math.round(cy + ry * 0.55);
+  const rimW = Math.round(rx * Math.sqrt(1 - 0.55 * 0.55));
+  for(let x = -rimW; x <= rimW; x++){
+    const f = Math.round((Math.sin(x * 0.8 + t * 3) * 0.5 + 0.5) * 2.4);
+    rect(cx + x, rimY, 1, 1 + f, dome[3]);
+    px(cx + x, rimY + f, dome[2]);
+  }
+
+  // Innerer Kern-Glow (wie im Original)
+  glowDisc(cx, cy + ry * 0.12, Math.round(rx * 0.42), '#ffffff', 0.10 + pulse * 0.10);
+  glowDisc(cx, cy + ry * 0.10, Math.round(rx * 0.24), '#ffffff', 0.22 + pulse * 0.14);
+
+  // Glanzlichter
+  ctx.globalAlpha = 0.85;
+  rect(cx - rx * 0.55, cy - ry * 0.55, 3, 2, '#ffffff');
+  rect(cx - rx * 0.35, cy - ry * 0.72, 2, 1, '#ffffff');
+  ctx.globalAlpha = 1;
+
+  // Dornen ab Phase 3
+  if(p.spikes){
+    for(let i = 0; i < 5 + p.spikes * 3; i++){
+      const a = Math.PI + (i / (4 + p.spikes * 3)) * Math.PI;
+      const sx = cx + Math.cos(a) * rx * 0.95;
+      const sy = cy + Math.sin(a) * ry * 0.95;
+      const L = 2 + p.spikes;
+      for(let s = 0; s < L; s++)
+        px(sx + Math.cos(a) * s, sy + Math.sin(a) * s, s < L - 1 ? dome[3] : p.crownC[0]);
+    }
+  }
+
+  // Augen ab Phase 3
+  if(p.eyes){
+    // Augen in einem Bogen ueber die Glocke verteilt
+    const e = p.eyes;
+    for(let i = 0; i < e; i++){
+      const u = e === 1 ? 0.5 : i / (e - 1);
+      const ex = Math.round(cx + (u - 0.5) * rx * 1.45);
+      const ey = Math.round(cy + Math.abs(u - 0.5) * ry * 0.6 - 1);
+      rect(ex - 1, ey - 1, 3, 3, '#1a1622');
+      const blink = Math.sin(t * 2.6 + i * 0.9) > -0.88;
+      if(blink){
+        const look = Math.round(Math.sin(t * 1.3 + i));
+        glowDisc(ex + look, ey, 3, p.glow, 0.45);
+        rect(ex - 1 + look, ey, 2, 1, p.glow);
+        px(ex - 1 + look, ey, '#ffffff');
+      }
+    }
+  }
+
+  // Orbitierende Edelsteine ab Phase 4
+  if(p.orbs){
+    for(let i = 0; i < p.orbs; i++){
+      const a = b.orbA + i / p.orbs * Math.PI * 2;
+      const ox = cx + Math.cos(a) * (rx + 12);
+      const oy = cy + Math.sin(a) * (ry * 0.55 + 4);
+      const front = Math.sin(a) > 0;
+      glowDisc(ox, oy, front ? 5 : 3, p.glow, front ? 0.45 : 0.25);
+      rect(ox - 1, oy - 2, 2, 4, p.crownC[0]);
+      rect(ox - 2, oy - 1, 4, 2, p.crownC[0]);
+      px(ox - 1, oy - 1, p.crownC[2]);
+    }
+  }
+
+  // Krone
+  // Auf der Woelbung absetzen, nicht am Scheitelpunkt — dort ist die Glocke
+  // nur wenige Pixel breit und die Krone wuerde losgeloest schweben.
+  drawCrown(cx, cy - ry * 0.86 + 1, p.crown, p.crownC, t,
+            p.halo ? -1 - Math.sin(t * 2) * 1.0 : 0);
+
+  // Trefferblitz
+  if(b.flash > 0){
+    ctx.globalAlpha = Math.min(0.7, b.flash * 3);
+    ellipse(cx, cy, rx, ry, () => '#ffffff', -ry, ry * 0.55);
+    ctx.globalAlpha = 1;
+  }
+}
+
+/* ------------------------------ Spielergrafik --------------------------- */
+function drawPlayer(p, t){
+  if(p.iframe > 0 && Math.floor(t * 20) % 2) return;
+  const trail = (state === 'play' || state === 'intro');
+  const x = Math.round(p.x), y = Math.round(p.y);
+  // kleines Tauchboot
+  rect(x - 5, y - 2, 10, 5, '#d8e4f0');
+  rect(x - 5, y + 1, 10, 2, '#8fa2bb');
+  rect(x - 6, y - 1, 1, 3, '#8fa2bb');
+  rect(x + 5, y - 1, 1, 3, '#8fa2bb');
+  rect(x - 2, y - 4, 4, 2, '#ffd45e');        // Turm
+  rect(x + 1, y - 1, 2, 2, '#7ff0ff');        // Bullauge
+  px(x + 2, y - 1, '#ffffff');
+  // echte Trefferbox sichtbar machen — sie ist nur 2px gross
+  px(x, y, p.iframe > 0 ? '#ffffff' : '#ff6b8a');
+  // Propeller-Blubber
+  if(trail && Math.random() < 0.4)
+    parts.push({ x: x - 6, y: y + 1, vx: -12 - Math.random() * 10, vy: (Math.random() - .5) * 8,
+                 life: .4, c: '#9fd8ff', s: 1 });
+}
+
+/* ------------------------------- Partikel ------------------------------- */
+function burst(x, y, n, color, spd, life){
+  for(let i = 0; i < n; i++){
+    const a = Math.random() * 6.283, s = spd * (0.3 + Math.random());
+    parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s,
+                 life: life * (0.5 + Math.random()), c: color, s: Math.random() < .3 ? 2 : 1 });
+  }
+}
+
+/* ------------------------------ Boss-Angriffe --------------------------- */
+function eb(x, y, vx, vy, r, c, type){
+  if(eShots.length > 700) return;
+  eShots.push({ x, y, vx, vy, r: r || 2, c: c || '#7ff0ff', type: type || 'orb', t: 0 });
+}
+function aimAt(x, y, spd){
+  const dx = player.x - x, dy = player.y - y;
+  const d = Math.hypot(dx, dy) || 1;
+  return { vx: dx / d * spd, vy: dy / d * spd };
+}
+
+function startAttack(b){
+  const pool = b.cfg.attacks;
+  let pick = pool[Math.floor(Math.random() * pool.length)];
+  if(pick === b.lastAtk && pool.length > 1) pick = pool[(pool.indexOf(pick) + 1) % pool.length];
+  b.lastAtk = pick; b.atk = pick; b.atkT = 0; b.tick = 0;
+  b.atkDur = { ring:1.6, aimed:1.6, spiral:3.2, sweep:2.4, rain:2.6, laser:2.6, slam:2.8, minions:1.0 }[pick];
+  if(pick === 'laser'){
+    b.laser = { x: b.x, charge: 0.9, active: 0, dir: player.x > b.x ? 1 : -1 };
+    beep(120, .5, 'sawtooth', .05);
+  }
+  if(pick === 'slam'){
+    b.slams = [];
+    const n = 2 + Math.floor(b.diff);
+    for(let i = 0; i < n; i++)
+      b.slams.push({ x: 20 + Math.random() * (W - 40), tel: 0.75, live: 0 });
+  }
+  if(pick === 'minions'){
+    const n = Math.min(5, 1 + Math.floor(b.diff));
+    for(let i = 0; i < n; i++)
+      minions.push({ x: b.x + (i - (n - 1) / 2) * 22, y: b.y + 12, hp: 3 + phaseIdx,
+                     t: Math.random() * 6, vy: 10 + Math.random() * 8, cd: 1 + Math.random(),
+                     ph: Math.random() * 6 });
+    beep(300, .12, 'square', .04);
+  }
+}
+
+function runAttack(b, dt, t){
+  const D = b.diff;
+  b.atkT += dt;
+  const prevTick = b.tick; b.tick += dt;
+
+  const every = (period, fn) => {
+    if(Math.floor(b.tick / period) > Math.floor(prevTick / period)) fn();
+  };
+
+  switch(b.atk){
+    case 'ring': {
+      every(0.55, () => {
+        const n = 10 + Math.round(D * 4);
+        const off = Math.random() * 6.283;
+        for(let i = 0; i < n; i++){
+          const a = off + i / n * 6.283;
+          const s = 42 + D * 8;
+          eb(b.x, b.y + 6, Math.cos(a) * s, Math.sin(a) * s, 2, b.cfg.glow);
+        }
+        beep(220, .09, 'square', .03);
+      });
+      break;
+    }
+    case 'aimed': {
+      every(0.42, () => {
+        const spread = 3;
+        const base = aimAt(b.x, b.y + 8, 62 + D * 10);
+        const ang = Math.atan2(base.vy, base.vx);
+        const s = 62 + D * 10;
+        for(let i = 0; i < spread; i++){
+          const a = ang + (i - 1) * (0.22 - D * 0.02);
+          eb(b.x, b.y + 8, Math.cos(a) * s, Math.sin(a) * s, 2, '#ffffff');
+        }
+        beep(400, .06, 'square', .025);
+      });
+      break;
+    }
+    case 'spiral': {
+      every(0.075, () => {
+        b.spin += 0.42 + D * 0.05;
+        const arms = 2 + Math.floor(D);
+        for(let i = 0; i < arms; i++){
+          const a = b.spin + i / arms * 6.283;
+          const s = 46 + D * 7;
+          eb(b.x, b.y + 4, Math.cos(a) * s, Math.sin(a) * s, 2, b.cfg.tent);
+        }
+      });
+      break;
+    }
+    case 'sweep': {
+      every(0.16, () => {
+        const a = Math.PI / 2 + Math.sin(b.atkT * 3.1) * 0.9;
+        const s = 55 + D * 8;
+        eb(b.x, b.y + 8, Math.cos(a) * s, Math.sin(a) * s, 2, b.cfg.glow);
+        eb(b.x, b.y + 8, Math.cos(Math.PI - a) * s, Math.sin(Math.PI - a) * s, 2, b.cfg.glow);
+      });
+      break;
+    }
+    case 'rain': {
+      every(0.13, () => {
+        const x = 8 + Math.random() * (W - 16);
+        eb(x, -4, (Math.random() - .5) * 12, 40 + D * 12, 2, b.cfg.tent, 'drop');
+      });
+      break;
+    }
+    case 'laser': {
+      const L = b.laser;
+      if(!L) break;
+      if(L.charge > 0){
+        L.charge -= dt;
+        L.x = b.x;
+        if(L.charge <= 0){ L.active = 1.1; beep(90, .4, 'sawtooth', .06); noise(.3, .05); shake = 4; }
+      } else if(L.active > 0){
+        L.active -= dt;
+        L.x += L.dir * (34 + D * 10) * dt;
+        if(L.x < 16 || L.x > W - 16) L.dir *= -1;
+        every(0.1, () => {
+          eb(L.x + (Math.random() - .5) * 6, b.y + 20, (Math.random() - .5) * 20, 70, 1, '#ffffff', 'spark');
+        });
+      }
+      break;
+    }
+    case 'slam': {
+      for(const s of b.slams){
+        if(s.tel > 0){
+          s.tel -= dt;
+          if(s.tel <= 0){ s.live = 0.55; shake = 3; noise(.2, .05); }
+        } else if(s.live > 0){
+          s.live -= dt;
+        }
+      }
+      break;
+    }
+  }
+
+  if(b.atkT >= b.atkDur){
+    b.atk = null;
+    b.laser = null;
+    b.slams = [];
+    b.atkCd = Math.max(0.28, 0.95 - D * 0.11);
+  }
+}
+
+/* -------------------------------- Update -------------------------------- */
+function update(dt, t){
+  timeS += dt;
+  if(shake > 0) shake = Math.max(0, shake - dt * 14);
+  if(flashT > 0) flashT -= dt;
+
+  // Hintergrund
+  for(const b of bubbles){
+    b.y -= b.v * dt; b.w += dt * 2;
+    b.x += Math.sin(b.w) * 6 * dt;
+    if(b.y < -3){ b.y = H + 3; b.x = Math.random() * W; }
+  }
+  for(const s of stars) s.tw += dt * 2;
+
+  // ---- Spieler ----
+  const p = player;
+  p.iframe = Math.max(0, p.iframe - dt);
+  p.cool   = Math.max(0, p.cool - dt);
+
+  let mx = 0, my = 0;
+  if(keys.l) mx -= 1; if(keys.r) mx += 1;
+  if(keys.u) my -= 1; if(keys.d) my += 1;
+  const SPD = 96;
+  if(touchTarget){
+    const dx = touchTarget.x - p.x, dy = touchTarget.y - p.y;
+    const d = Math.hypot(dx, dy);
+    if(d > 1){ mx = dx / d; my = dy / d; }
+    p.x += mx * Math.min(SPD * dt, d);
+    p.y += my * Math.min(SPD * dt, d);
+  } else if(mx || my){
+    const n = Math.hypot(mx, my);
+    p.x += mx / n * SPD * dt;
+    p.y += my / n * SPD * dt;
+  }
+  p.x = Math.max(7, Math.min(W - 7, p.x));
+  p.y = Math.max(H * 0.42, Math.min(H - 6, p.y));
+
+  // schießen
+  const firing = keys.fire || touchActive || touchTarget;
+  if(firing && p.cool <= 0 && state === 'play'){
+    p.cool = 0.11;
+    const lvl = p.power;
+    if(lvl === 1) pShots.push({ x: p.x, y: p.y - 5, vx: 0, vy: -230 });
+    else if(lvl === 2){
+      pShots.push({ x: p.x - 3, y: p.y - 4, vx: 0, vy: -235 });
+      pShots.push({ x: p.x + 3, y: p.y - 4, vx: 0, vy: -235 });
+    } else {
+      pShots.push({ x: p.x, y: p.y - 5, vx: 0, vy: -245 });
+      pShots.push({ x: p.x - 4, y: p.y - 3, vx: -38, vy: -228 });
+      pShots.push({ x: p.x + 4, y: p.y - 3, vx:  38, vy: -228 });
+    }
+    beep(880 + Math.random() * 60, .03, 'square', .015);
+  }
+
+  // ---- Spielergeschosse ----
+  for(let i = pShots.length - 1; i >= 0; i--){
+    const s = pShots[i];
+    s.x += s.vx * dt; s.y += s.vy * dt;
+    if(s.y < -6 || s.x < -6 || s.x > W + 6){ pShots.splice(i, 1); continue; }
+
+    // Boss treffen
+    if(boss && boss.dying === 0 && boss.entering <= 0){
+      const bx = boss.x, by = boss.y, rx = boss.cfg.rx, ry = boss.cfg.ry;
+      if(((s.x - bx) ** 2) / (rx * rx) + ((s.y - by) ** 2) / (ry * ry) < 1){
+        pShots.splice(i, 1);
+        boss.hp -= 1; boss.flash = 0.09; score += 3;
+        burst(s.x, s.y, 2, '#ffffff', 40, .2);
+        if(Math.random() < .25) beep(1200, .02, 'square', .012);
+        if(boss.hp <= 0) killBoss();
+        continue;
+      }
+    }
+    // Minions treffen
+    let hit = false;
+    for(let j = minions.length - 1; j >= 0; j--){
+      const m = minions[j];
+      if(Math.abs(s.x - m.x) < 5 && Math.abs(s.y - m.y) < 5){
+        m.hp -= 1; hit = true; score += 2;
+        burst(s.x, s.y, 2, '#ffffff', 40, .2);
+        if(m.hp <= 0){ burst(m.x, m.y, 10, boss.cfg.tent, 60, .5); minions.splice(j, 1); score += 25; beep(180, .1, 'square', .03); }
+        break;
+      }
+    }
+    if(hit) pShots.splice(i, 1);
+  }
+
+  // ---- Boss ----
+  if(boss){
+    boss.t += dt;
+    boss.flash = Math.max(0, boss.flash - dt);
+    boss.orbA += dt * 1.2;
+
+    if(boss.entering > 0){
+      boss.entering -= dt;
+    } else if(boss.dying > 0){
+      boss.dying -= dt;
+      if(Math.random() < 0.55){
+        burst(boss.x + (Math.random() - .5) * boss.cfg.rx * 2,
+              boss.y + (Math.random() - .5) * boss.cfg.ry * 2,
+              5, Math.random() < .5 ? '#ffffff' : boss.cfg.glow, 70, .7);
+        noise(.12, .04);
+      }
+      shake = Math.max(shake, 2);
+      if(boss.dying <= 0) nextPhase();
+    } else if(state === 'play'){
+      // Bewegung
+      const sp = boss.cfg.speed * (1 + loop * 0.25);
+      boss.x += boss.vx * sp * dt;
+      if(boss.x < 34){ boss.x = 34; boss.vx = 1; }
+      if(boss.x > W - 34){ boss.x = W - 34; boss.vx = -1; }
+      boss.y = 56 + Math.sin(boss.t * 0.8) * 6 + (phaseIdx >= 3 ? Math.sin(boss.t * 2.1) * 3 : 0);
+      // sporadischer Richtungswechsel
+      if(Math.random() < dt * 0.35) boss.vx *= -1;
+
+      // Angriffe
+      if(boss.atk) runAttack(boss, dt, t);
+      else {
+        boss.atkCd -= dt;
+        if(boss.atkCd <= 0) startAttack(boss);
+      }
+      // Enrage: unter 30% HP schneller
+      if(boss.hp / boss.max < 0.3) boss.diff = 0.85 + phaseIdx * 0.22 + loop * 0.35 + 0.6;
+    }
+  }
+
+  // ---- Minions ----
+  for(let i = minions.length - 1; i >= 0; i--){
+    const m = minions[i];
+    m.t += dt;
+    m.y += m.vy * dt * 0.35;
+    m.x += Math.sin(m.t * 1.6 + m.ph) * 26 * dt;
+    m.cd -= dt;
+    if(m.cd <= 0 && state === 'play' && boss){
+      m.cd = 1.6 - phaseIdx * 0.1;
+      const a = aimAt(m.x, m.y + 4, 55);
+      eb(m.x, m.y + 4, a.vx, a.vy, 2, boss.cfg.tent);
+    }
+    if(m.y > H + 10) minions.splice(i, 1);
+  }
+
+  // ---- Gegnergeschosse ----
+  for(let i = eShots.length - 1; i >= 0; i--){
+    const s = eShots[i];
+    s.t += dt;
+    s.x += s.vx * dt; s.y += s.vy * dt;
+    if(s.type === 'drop') s.vy += 40 * dt;
+    if(s.x < -10 || s.x > W + 10 || s.y < -14 || s.y > H + 12){ eShots.splice(i, 1); continue; }
+    if(p.iframe <= 0 && state === 'play'){
+      const rr = s.r + p.r;
+      if((s.x - p.x) ** 2 + (s.y - p.y) ** 2 < rr * rr){ hurt(); eShots.splice(i, 1); }
+    }
+  }
+
+  // Laser-Kollision
+  if(boss && boss.laser && boss.laser.active > 0 && p.iframe <= 0 && state === 'play'){
+    if(Math.abs(p.x - boss.laser.x) < 5 && p.y > boss.y) hurt();
+  }
+  // Tentakel-Schlag-Kollision
+  if(boss) for(const s of boss.slams){
+    if(s.live > 0 && p.iframe <= 0 && state === 'play' && Math.abs(p.x - s.x) < 6) hurt();
+  }
+  // Boss-Körper-Kollision
+  if(boss && boss.dying === 0 && boss.entering <= 0 && p.iframe <= 0 && state === 'play'){
+    const rx = boss.cfg.rx + 2, ry = boss.cfg.ry + 2;
+    if(((p.x - boss.x) ** 2) / (rx * rx) + ((p.y - boss.y) ** 2) / (ry * ry) < 1) hurt();
+  }
+
+  // ---- Partikel ----
+  for(let i = parts.length - 1; i >= 0; i--){
+    const q = parts[i];
+    q.life -= dt;
+    q.x += q.vx * dt; q.y += q.vy * dt;
+    q.vy += 10 * dt;
+    if(q.life <= 0) parts.splice(i, 1);
+  }
+}
+
+function hurt(){
+  if(state !== 'play') return;
+  const p = player;
+  p.hp -= 1; p.iframe = 1.5; shake = 5; flashT = 0.12;
+  burst(p.x, p.y, 16, '#ff9f6a', 70, .6);
+  noise(.25, .07); beep(70, .3, 'sawtooth', .05);
+  if(p.hp <= 0) gameOver();
+}
+
+function killBoss(){
+  boss.dying = 1.6; boss.hp = 0;
+  eShots.length = 0; minions.length = 0;
+  shake = 6;
+  score += 500 + phaseIdx * 250 + loop * 500;
+  beep(150, .6, 'sawtooth', .06); noise(.6, .08);
+}
+
+function nextPhase(){
+  phaseIdx++;
+  if(phaseIdx >= PHASES.length){
+    if(loop === 0){ win(); return; }
+    phaseIdx = 0; loop++;
+    startIntro();
+    return;
+  }
+  // Belohnung
+  if(phaseIdx === 2 || phaseIdx === 4) player.power = Math.min(3, player.power + 1);
+  if(phaseIdx % 2 === 1) player.hp = Math.min(player.maxhp, player.hp + 1);
+  if(phaseIdx === 3) { player.maxhp++; player.hp++; }
+  startIntro();
+}
+
+/* ------------------------------- Rendering ------------------------------ */
+function drawBackground(t){
+  rect(0, 0, W, H, '#322b3d');
+  // Tiefen-Verlauf
+  for(let y = 0; y < H; y++){
+    const u = y / H;
+    ctx.globalAlpha = 0.06 + u * 0.20;
+    rect(0, y, W, 1, '#16121f');
+  }
+  ctx.globalAlpha = 1;
+  // Lichtstrahlen von oben
+  for(let i = 0; i < 4; i++){
+    const x = ((i * 71 + t * 5) % (W + 60)) - 30;
+    ctx.globalAlpha = 0.035;
+    ctx.fillStyle = '#9fd8ff';
+    for(let y = 0; y < H * 0.75; y++){
+      const w = 5 + y * 0.16;
+      ctx.fillRect(Math.round(x + y * 0.20), y, Math.round(w), 1);
+    }
+    ctx.globalAlpha = 1;
+  }
+  // Plankton
+  for(const s of stars){
+    ctx.globalAlpha = s.a * (0.6 + 0.4 * Math.sin(s.tw));
+    px(s.x, s.y, '#cfe9ff');
+  }
+  ctx.globalAlpha = 1;
+  // Blasen
+  for(const b of bubbles){
+    ctx.globalAlpha = 0.30;
+    rect(b.x, b.y, b.r, b.r, '#9fd8ff');
+    ctx.globalAlpha = 1;
+  }
+}
+
+function drawHUD(){
+  // Boss-Leiste
+  if(boss){
+    const bx = 52, by = 5, bw = W - bx - 8;
+    rect(bx - 1, by - 1, bw + 2, 7, '#1a1622');
+    rect(bx, by, bw, 5, '#3a3350');
+    const f = Math.max(0, boss.hp / boss.max);
+    const c = boss.cfg.glow;
+    rect(bx, by, Math.round(bw * f), 5, c);
+    rect(bx, by, Math.round(bw * f), 1, '#ffffff');
+    // Enrage-Markierung bei 30 %
+    rect(bx + Math.round(bw * 0.3), by - 1, 1, 7, '#ff6b8a');
+    // Phasen-Punkte unter der Leiste, rechtsbuendig
+    for(let i = 0; i < PHASES.length; i++)
+      rect(bx + bw - 3 - i * 5, by + 7, 4, 2, i <= phaseIdx ? '#ffd45e' : '#4a4262');
+  }
+  // Herzen
+  for(let i = 0; i < player.maxhp; i++){
+    const x = 6 + i * 8, y = H - 10;
+    const on = i < player.hp;
+    const c = on ? '#ff6b8a' : '#4a4262';
+    rect(x + 1, y, 2, 1, c); rect(x + 4, y, 2, 1, c);
+    rect(x, y + 1, 7, 2, c);
+    rect(x + 1, y + 3, 5, 1, c);
+    rect(x + 2, y + 4, 3, 1, c);
+    rect(x + 3, y + 5, 1, 1, c);
+  }
+  // Score
+  text(String(score).padStart(6, '0'), W - 30, H - 10, '#cfc6e0', 1);
+  // Phase / Zyklus
+  text('PH ' + (phaseIdx + 1) + '/5', 5, 5, '#cfc6e0', 1);
+  if(loop > 0) text('x' + (loop + 1), 5, 12, '#ffd45e', 1);
+}
+
+function draw(t){
+  ctx.save();
+  if(shake > 0) ctx.translate(Math.round((Math.random() - .5) * shake), Math.round((Math.random() - .5) * shake));
+
+  drawBackground(t);
+
+  // Laser-Telegraf + Strahl
+  if(boss && boss.laser){
+    const L = boss.laser;
+    if(L.charge > 0){
+      ctx.globalAlpha = 0.35 + 0.35 * Math.sin(t * 30);
+      rect(L.x, boss.y, 1, H - boss.y, '#ffffff');
+      ctx.globalAlpha = 1;
+    } else if(L.active > 0){
+      const w = 9;
+      ctx.globalAlpha = 0.22; rect(L.x - w, boss.y, w * 2, H - boss.y, boss.cfg.glow);
+      ctx.globalAlpha = 0.75; rect(L.x - 4, boss.y, 8, H - boss.y, boss.cfg.glow);
+      ctx.globalAlpha = 1;    rect(L.x - 2, boss.y, 4, H - boss.y, '#ffffff');
+      // flackernder Rand
+      for(let y = boss.y; y < H; y += 3)
+        px(L.x + (Math.random() < .5 ? -5 : 5), y, boss.cfg.tent);
+    }
+  }
+
+  // Tentakel-Schläge
+  if(boss) for(const s of boss.slams){
+    if(s.tel > 0){
+      ctx.globalAlpha = 0.3 + 0.4 * Math.sin(t * 26);
+      rect(s.x - 1, boss.y, 2, H - boss.y, boss.cfg.tent);
+      ctx.globalAlpha = 1;
+      // Warndreieck unten
+      rect(s.x - 2, H - 16, 5, 1, '#ff6b8a');
+    } else if(s.live > 0){
+      for(let y = boss.y; y < H; y++){
+        const w = 4 + Math.sin(y * 0.3 + t * 12) * 2;
+        ctx.globalAlpha = 0.9;
+        rect(s.x - w / 2, y, w, 1, boss.cfg.tent);
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  // Minions
+  for(const m of minions){
+    if(!boss) break;
+    const c = boss.cfg;
+    glowDisc(m.x, m.y, 6, c.glow, 0.12);
+    ellipse(m.x, m.y, 5, 4, u => u < .4 ? c.dome[0] : (u < .7 ? c.dome[1] : c.dome[2]), -4, 2);
+    for(let i = 0; i < 3; i++){
+      ctx.globalAlpha = .8; ctx.fillStyle = c.tent;
+      for(let s = 0; s < 6; s++)
+        ctx.fillRect(Math.round(m.x - 2 + i * 2 + Math.sin(s * .5 + m.t * 4 + i) * 1.2), Math.round(m.y + 2 + s), 1, 1);
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  // Boss
+  if(boss && boss.dying <= 0) drawBoss(boss, boss.t);
+  else if(boss && boss.dying > 0){
+    ctx.globalAlpha = 0.4 + 0.6 * Math.abs(Math.sin(boss.dying * 22));
+    drawBoss(boss, boss.t);
+    ctx.globalAlpha = 1;
+  }
+
+  // Gegnergeschosse
+  for(const s of eShots){
+    if(s.type === 'spark'){ px(s.x, s.y, '#ffffff'); continue; }
+    glowDisc(s.x, s.y, s.r + 2, s.c, 0.16);
+    rect(s.x - s.r, s.y - s.r + 1, s.r * 2, s.r * 2 - 1, s.c);
+    rect(s.x - s.r + 1, s.y - s.r, s.r * 2 - 2, s.r * 2 + 1, s.c);
+    px(s.x - 1, s.y - 1, '#ffffff');
+  }
+
+  // Spielergeschosse
+  for(const s of pShots){
+    rect(s.x, s.y, 1, 4, '#ffe98a');
+    px(s.x, s.y, '#ffffff');
+    ctx.globalAlpha = .3; rect(s.x - 1, s.y + 1, 3, 2, '#ffd45e'); ctx.globalAlpha = 1;
+  }
+
+  // Partikel
+  for(const q of parts){
+    ctx.globalAlpha = Math.max(0, Math.min(1, q.life * 2));
+    rect(q.x, q.y, q.s, q.s, q.c);
+    ctx.globalAlpha = 1;
+  }
+
+  if(!player.dead) drawPlayer(player, t);
+
+  drawHUD();
+
+  ctx.restore();
+
+  if(flashT > 0){
+    ctx.globalAlpha = flashT * 3;
+    rect(0, 0, W, H, '#ff6b8a');
+    ctx.globalAlpha = 1;
+  }
+  // Vignette
+  ctx.globalAlpha = 0.25;
+  rect(0, 0, W, 2, '#16121f'); rect(0, H - 2, W, 2, '#16121f');
+  rect(0, 0, 2, H, '#16121f'); rect(W - 2, 0, 2, H, '#16121f');
+  ctx.globalAlpha = 1;
+}
+
+/* ------------------------------ UI / Screens ---------------------------- */
+const ui = document.getElementById('ui');
+const panel = document.getElementById('panel');
+const banner = document.getElementById('banner');
+
+function showPanel(html){ panel.innerHTML = html; ui.classList.remove('hidden'); }
+function hidePanel(){ ui.classList.add('hidden'); }
+
+function showBanner(a, b, c, ms){
+  banner.children[0].textContent = a;
+  banner.children[1].textContent = b;
+  banner.children[2].textContent = c;
+  banner.classList.add('show');
+  setTimeout(() => banner.classList.remove('show'), ms || 2000);
+}
+
+function menu(){
+  state = 'menu';
+  resetRun();
+  boss.entering = 999;
+  showPanel(`
+    <h1>QUALLENKÖNIG</h1>
+    <p style="color:#ffd45e">Fünf Phasen. Fünf Kronen. Ein Abgrund.</p>
+    <p>Jede besiegte Form macht die Qualle stärker —<br>und deutlich cooler.</p>
+    <div class="keys">
+      PFEILE / WASD — bewegen &nbsp;·&nbsp; LEER — schießen<br>
+      P — Pause &nbsp;·&nbsp; M — Ton an/aus &nbsp;·&nbsp; Touch: ziehen (Auto-Feuer)
+    </div>
+    <div class="big">Bestwert: ${best}</div>
+    <button onclick="startGame()">TAUCHGANG STARTEN</button>
+  `);
+}
+
+function startGame(){
+  resetRun();
+  hidePanel();
+  startIntro();
+  if(!actx){ try{ actx = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){} }
+}
+window.startGame = startGame;
+
+function startIntro(){
+  state = 'intro';
+  spawnBoss();
+  boss.entering = 2.2;
+  eShots.length = 0; parts.length = 0; minions.length = 0;
+  const p = PHASES[phaseIdx];
+  showBanner('PHASE ' + (phaseIdx + 1) + (loop ? '  —  ZYKLUS ' + (loop + 1) : ''), p.name, p.sub, 2000);
+  beep(520, .12, 'square', .04);
+  setTimeout(() => beep(660, .16, 'square', .04), 140);
+  setTimeout(() => { if(state === 'intro') state = 'play'; }, 2200);
+}
+
+function gameOver(){
+  state = 'dead';
+  player.dead = true;
+  burst(player.x, player.y, 40, '#ffd45e', 90, 1.1);
+  shake = 8;
+  if(score > best){ best = score; localStorage.setItem('qk_best', best); }
+  setTimeout(() => showPanel(`
+    <h2>VERSCHLUNGEN</h2>
+    <p>Du bist in Phase ${phaseIdx + 1} — ${PHASES[phaseIdx].name} — gescheitert.</p>
+    <p>Punkte: <b style="color:#ffd45e">${score}</b> &nbsp;·&nbsp; Bestwert: ${best}</p>
+    <button onclick="startGame()">NOCHMAL</button>
+  `), 900);
+}
+
+function win(){
+  state = 'win';
+  boss = null; eShots.length = 0; minions.length = 0;
+  if(score > best){ best = score; localStorage.setItem('qk_best', best); }
+  showPanel(`
+    <h1 style="color:#ffd45e">KRONE ERBEUTET</h1>
+    <p>Du hast alle fünf Formen des Quallenkönigs bezwungen.</p>
+    <p>Punkte: <b style="color:#ffd45e">${score}</b> &nbsp;·&nbsp; Bestwert: ${best}</p>
+    <p style="color:#7ff0ff">Im Zyklus 2 kehrt er schneller, härter und mit mehr Leben zurück.</p>
+    <button onclick="startNewGamePlus()">ZYKLUS 2 BETRETEN</button>
+    <button onclick="location.reload()" style="background:#55496b;color:#e8e2f5">HAUPTMENÜ</button>
+  `);
+}
+
+function startNewGamePlus(){
+  hidePanel();
+  phaseIdx = 0; loop++;
+  player.hp = player.maxhp;
+  startIntro();
+}
+window.startNewGamePlus = startNewGamePlus;
+
+let paused = false;
+function togglePause(){
+  if(state !== 'play' && !paused) return;
+  paused = !paused;
+  if(paused) showPanel('<h2>PAUSE</h2><p>P drücken zum Weiterspielen</p>');
+  else hidePanel();
+}
+function uiConfirm(){
+  if(state === 'menu'){ startGame(); }
+}
+
+/* ------------------------------- Hauptloop ------------------------------ */
+let last = performance.now();
+function frame(now){
+  let dt = (now - last) / 1000;
+  last = now;
+  if(dt > 0.05) dt = 0.05;
+  const t = now / 1000;
+
+  if(!paused && state !== 'menu') update(dt, t);
+  else if(state === 'menu'){
+    // Menü-Hintergrund lebt weiter
+    for(const b of bubbles){ b.y -= b.v * dt; if(b.y < -3){ b.y = H + 3; b.x = Math.random() * W; } }
+    for(const s of stars) s.tw += dt * 2;
+    boss.t += dt; boss.orbA += dt * 1.2;
+    boss.x = W / 2 + Math.sin(t * 0.5) * 26;
+    boss.y = 78 + Math.sin(t * 0.9) * 5;
+  }
+
+  if(state === 'menu'){
+    ctx.save();
+    drawBackground(t);
+    drawBoss(boss, boss.t);
+    ctx.restore();
+  } else {
+    draw(t);
+  }
+
+  requestAnimationFrame(frame);
+}
+
+menu();
+requestAnimationFrame(frame);
+</script>
