@@ -13,7 +13,7 @@
   body{
     margin:0;background:var(--bg);color:var(--ink);
     font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
-    display:flex;align-items:center;justify-content:center;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
     overflow:hidden;touch-action:none;
     -webkit-user-select:none;user-select:none;
   }
@@ -63,6 +63,37 @@
   #banner .b1{font-size:10px;letter-spacing:3px;color:#fff;opacity:.75}
   #banner .b2{font-size:19px;letter-spacing:2px;color:var(--gold);text-shadow:2px 2px 0 #1a1622}
   #banner .b3{font-size:10px;letter-spacing:1px;color:var(--accent);margin-top:4px}
+
+  /* ---- Touchpad unter dem Bildschirm ---- */
+  #pad{
+    position:relative;display:none;flex:none;
+    width:min(94vw,560px);margin-top:10px;
+    background:#241f2e;border:2px solid #55496b;
+    touch-action:none;overflow:hidden;
+  }
+  #pad.on{display:block}
+  #pad .grid{
+    position:absolute;inset:0;
+    background-image:
+      linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);
+    background-size:18px 18px;
+  }
+  #pad .hint{
+    position:absolute;inset:0;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:5px;
+    font-size:11px;letter-spacing:1px;color:#8f86a8;text-align:center;
+    padding:0 14px;transition:opacity .15s;
+  }
+  #pad .hint b{color:var(--accent);font-weight:400}
+  #pad.held .hint{opacity:0}
+  #knob{
+    position:absolute;width:46px;height:46px;margin:-23px 0 0 -23px;
+    border-radius:50%;border:2px solid var(--accent);
+    background:radial-gradient(circle,rgba(127,240,255,.30),rgba(127,240,255,0) 70%);
+    opacity:0;pointer-events:none;transition:opacity .12s;
+  }
+  #pad.held #knob{opacity:1}
 </style>
 
 <div id="wrap">
@@ -71,6 +102,15 @@
   <div id="ui">
     <div class="panel" id="panel"></div>
   </div>
+</div>
+
+<div id="pad">
+  <div class="grid"></div>
+  <div class="hint">
+    <span><b>HALTEN &amp; ZIEHEN</b></span>
+    <span>bewegt das U-Boot · schießt automatisch</span>
+  </div>
+  <div id="knob"></div>
 </div>
 
 <script>
@@ -87,12 +127,37 @@ const ctx = cv.getContext('2d', { alpha: false });
 cv.width = W; cv.height = H;
 ctx.imageSmoothingEnabled = false;
 
+const padEl  = document.getElementById('pad');
+const knobEl = document.getElementById('knob');
+// Auf Touchgeraeten standardmaessig an — dort verdeckt der Finger sonst das Spielfeld
+let padOn = matchMedia('(pointer: coarse)').matches;
+
 function fit(){
-  const s = Math.max(1, Math.floor(Math.min(window.innerWidth / W, window.innerHeight / H)));
-  cv.style.width  = (W * s) + 'px';
-  cv.style.height = (H * s) + 'px';
+  padEl.classList.toggle('on', padOn);
+  let padH = 0;
+  if(padOn){
+    padH = Math.round(Math.min(250, Math.max(120, window.innerHeight * 0.30)));
+    padEl.style.height = padH + 'px';
+    padH += 12;   // Abstand zum Spielfeld
+  }
+  const availH = Math.max(80, window.innerHeight - padH);
+  const raw = Math.min(window.innerWidth / W, availH / H);
+  // Auf dem Desktop ganzzahlig skalieren (knackige Pixel), auf kleinen
+  // Displays lieber die Breite ausnutzen als auf Faktor 1 zurueckzufallen.
+  const s = raw >= 2 ? Math.floor(raw) : Math.max(0.5, raw);
+  const cw = Math.round(W * s);
+  cv.style.width  = cw + 'px';
+  cv.style.height = Math.round(H * s) + 'px';
+  if(padOn){
+    // buendig unter dem Spielfeld, und den uebrigen Platz mitnehmen
+    padEl.style.width = Math.min(cw, 560) + 'px';
+    const rest = window.innerHeight - Math.round(H * s) - 12;
+    padEl.style.height = Math.round(Math.min(300, Math.max(120, rest))) + 'px';
+  }
 }
-addEventListener('resize', fit); fit();
+addEventListener('resize', fit);
+addEventListener('orientationchange', () => setTimeout(fit, 120));
+fit();
 
 /* ---------------------------- Zeichen-Helfer ---------------------------- */
 
@@ -202,11 +267,77 @@ function canvasPos(ev){
   return { x: (t.clientX - r.left) / r.width * W, y: (t.clientY - r.top) / r.height * H };
 }
 ['touchstart','touchmove'].forEach(n => cv.addEventListener(n, e => {
-  e.preventDefault(); touchActive = true; touchTarget = canvasPos(e); uiConfirm();
+  e.preventDefault();
+  uiConfirm();
+  // Bei aktivem Touchpad steuert der Bildschirm nicht mehr mit — sonst
+  // wuerde ein Tipper das U-Boot unter den Finger springen lassen.
+  if(padOn) return;
+  touchActive = true; touchTarget = canvasPos(e);
 }, {passive:false}));
 ['touchend','touchcancel'].forEach(n => cv.addEventListener(n, e => {
   e.preventDefault(); touchActive = false; touchTarget = null;
 }, {passive:false}));
+
+/* --------------------- Touchpad unter dem Spielfeld --------------------- *
+ * Relative Steuerung wie ein Laptop-Trackpad: der Finger sitzt unter dem
+ * Bildschirm, die Bewegung wird als Delta auf das U-Boot uebertragen.
+ * Deshalb ist es egal, wo auf dem Pad man aufsetzt.                        */
+const PAD_GAIN = 1.25;             // >1 = ein Wisch bewegt weiter als er lang ist
+let padId = null, padLast = null;  // aktiver Zeiger
+let padDX = 0, padDY = 0;          // aufgelaufene Bewegung bis zum naechsten Frame
+let padHeld = false;               // gehalten = Dauerfeuer
+
+function padRelease(){
+  padId = null; padLast = null; padHeld = false;
+  padEl.classList.remove('held');
+}
+padEl.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  if(padId !== null) return;                       // nur ein Finger steuert
+  padId = e.pointerId; padLast = { x: e.clientX, y: e.clientY };
+  padHeld = true;
+  padEl.classList.add('held');
+  try{ padEl.setPointerCapture(e.pointerId); }catch(err){}
+  moveKnob(e);
+  uiConfirm();
+  if(!actx){ try{ actx = new (window.AudioContext || window.webkitAudioContext)(); }catch(err){} }
+});
+padEl.addEventListener('pointermove', e => {
+  if(e.pointerId !== padId) return;
+  e.preventDefault();
+  const r = padEl.getBoundingClientRect();
+  const gain = (W / r.width) * PAD_GAIN;           // Pad-Pixel -> Spiel-Pixel
+  // Nur im laufenden Spiel aufsummieren, sonst wuerde sich waehrend Pause
+  // oder Menue ein Weg anstauen und das U-Boot spaeter wegspringen.
+  if(!paused && (state === 'play' || state === 'intro')){
+    padDX += (e.clientX - padLast.x) * gain;
+    padDY += (e.clientY - padLast.y) * gain;
+  }
+  padLast = { x: e.clientX, y: e.clientY };
+  moveKnob(e);
+});
+// Kein 'pointerleave' — der Finger darf ueber den Pad-Rand hinauswandern,
+// ohne dass die Steuerung abreisst. Der Fensterhandler ist das Sicherheitsnetz,
+// falls setPointerCapture nicht greift.
+['pointerup','pointercancel'].forEach(n =>
+  padEl.addEventListener(n, e => { if(e.pointerId === padId) padRelease(); }));
+['pointerup','pointercancel'].forEach(n =>
+  addEventListener(n, e => { if(e.pointerId === padId) padRelease(); }));
+
+function moveKnob(e){
+  const r = padEl.getBoundingClientRect();
+  knobEl.style.left = (e.clientX - r.left) + 'px';
+  knobEl.style.top  = (e.clientY - r.top)  + 'px';
+}
+
+function togglePad(){
+  padOn = !padOn;
+  padRelease();
+  touchActive = false; touchTarget = null;
+  fit();
+  if(state === 'menu') menu();                     // Beschriftung im Menue erneuern
+}
+window.togglePad = togglePad;
 
 /* -------------------------------- Sound -------------------------------- */
 let audioOn = true, actx = null;
@@ -702,11 +833,13 @@ function update(dt, t){
     p.x += mx / n * SPD * dt;
     p.y += my / n * SPD * dt;
   }
+  // Touchpad-Delta direkt aufaddieren (nicht ueber dt — es ist bereits ein Weg)
+  if(padDX || padDY){ p.x += padDX; p.y += padDY; padDX = 0; padDY = 0; }
   p.x = Math.max(7, Math.min(W - 7, p.x));
   p.y = Math.max(H * 0.42, Math.min(H - 6, p.y));
 
   // schießen
-  const firing = keys.fire || touchActive || touchTarget;
+  const firing = keys.fire || padHeld || touchActive || touchTarget;
   if(firing && p.cool <= 0 && state === 'play'){
     p.cool = 0.11;
     const lvl = p.power;
@@ -1077,10 +1210,16 @@ function menu(){
     <p>Jede besiegte Form macht die Qualle stärker —<br>und deutlich cooler.</p>
     <div class="keys">
       PFEILE / WASD — bewegen &nbsp;·&nbsp; LEER — schießen<br>
-      P — Pause &nbsp;·&nbsp; M — Ton an/aus &nbsp;·&nbsp; Touch: ziehen (Auto-Feuer)
+      P — Pause &nbsp;·&nbsp; M — Ton an/aus<br>
+      ${padOn
+        ? 'Touchpad unten: halten &amp; ziehen — die Sicht bleibt frei'
+        : 'Touch: direkt auf dem Spielfeld ziehen'}
     </div>
     <div class="big">Bestwert: ${best}</div>
     <button onclick="startGame()">TAUCHGANG STARTEN</button>
+    <button onclick="togglePad()" style="background:#55496b;color:#e8e2f5">
+      TOUCHPAD: ${padOn ? 'AN' : 'AUS'}
+    </button>
   `);
 }
 

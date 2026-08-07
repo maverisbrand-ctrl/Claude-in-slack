@@ -26,7 +26,20 @@ python3 -m http.server 8000   # → http://localhost:8000
 | Leertaste / J / Z | schießen |
 | P | Pause |
 | M | Ton an/aus |
-| Touch | Finger ziehen — Auto-Feuer |
+| Touchpad (unter dem Spielfeld) | halten & ziehen — bewegt das U-Boot, schießt automatisch |
+
+### Touchpad
+
+Auf Touchgeräten erscheint unter dem Spielfeld ein Trackpad. Es steuert **relativ**,
+wie das Touchpad eines Laptops: Finger irgendwo aufsetzen, ziehen — das U-Boot bewegt
+sich um dieselbe Strecke mit. Wo genau man aufsetzt, spielt keine Rolle.
+
+So bleibt der Daumen unterhalb des Bildschirms und verdeckt das Spielfeld nicht.
+Solange der Finger liegt, wird automatisch geschossen.
+
+Im Hauptmenü lässt sich das Pad über **TOUCHPAD: AN/AUS** umschalten — aus heißt,
+man zieht wieder direkt auf dem Spielfeld. Am Desktop ist es standardmäßig aus,
+funktioniert dort aber auch mit der Maus.
 
 ## Die fünf Phasen
 
