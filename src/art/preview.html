@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>PIXELWORKS — Art Preview</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 0 0 60px 0; background: #14161c; color: #e6e9ef;
+    font: 13px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  header {
+    position: sticky; top: 0; z-index: 10; background: #0f1116; border-bottom: 1px solid #2a2e38;
+    padding: 10px 16px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap;
+  }
+  h1 { font-size: 15px; margin: 0; letter-spacing: 2px; color: #ffd94a; }
+  h2 { font-size: 13px; margin: 28px 16px 8px; color: #8f94a3; text-transform: uppercase; letter-spacing: 1px; }
+  h2::before { content: "▍"; color: #ffd94a; margin-right: 6px; }
+  .btn {
+    background: #232733; border: 1px solid #3a4050; color: #e6e9ef; padding: 4px 10px;
+    border-radius: 3px; cursor: pointer; font: inherit;
+  }
+  .btn:hover { background: #2e3444; }
+  .btn.on { background: #ffd94a; color: #14161c; border-color: #ffd94a; }
+  #stats { color: #8f94a3; }
+  #stats b { color: #e6e9ef; }
+  #status { padding: 4px 10px; border-radius: 3px; font-weight: bold; }
+  .ok { background: #1d3d22; color: #5ad46b; border: 1px solid #5ad46b; }
+  .bad { background: #3d1d1d; color: #ff6b5e; border: 1px solid #e04b3c; }
+  section { padding: 0 16px; }
+  .grid { display: flex; flex-wrap: wrap; gap: 6px; }
+  .cell {
+    background: #1b1e26; border: 1px solid #2a2e38; border-radius: 3px; padding: 4px;
+    display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 44px;
+  }
+  .cell.broken { border-color: #e04b3c; background: #3d1d1d; }
+  .cell .lbl { font-size: 9px; color: #8f94a3; max-width: 120px; text-align: center; word-break: break-all; }
+  .cell.broken .lbl { color: #ff6b5e; }
+  canvas { image-rendering: pixelated; display: block; background:
+    repeating-conic-gradient(#22252e 0% 25%, #191c23 0% 50%) 50% / 8px 8px; }
+  .row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+  .row .name { width: 150px; color: #b6bdcc; font-size: 11px; }
+  .frames { display: flex; gap: 2px; }
+  .tag { font-size: 10px; color: #8f94a3; }
+  .pair { display: flex; gap: 2px; align-items: center; }
+  .pair .vs { color: #4a4f5c; font-size: 10px; }
+  .sw { width: 34px; height: 24px; border: 1px solid #000; position: relative; }
+  .sw span { position: absolute; bottom: -14px; left: 0; font-size: 8px; color: #8f94a3; }
+  .swgroup { display: flex; gap: 2px; margin: 0 14px 22px 0; }
+  .swgroup .gname { font-size: 9px; color: #666c7a; writing-mode: vertical-rl; }
+  #brokenList { color: #ff6b5e; font-size: 11px; padding: 0 16px; }
+  .note { color: #666c7a; font-size: 11px; padding: 0 16px 6px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>PIXELWORKS ART</h1>
+  <div>
+    Zoom:
+    <button class="btn zoom" data-z="1">1×</button>
+    <button class="btn zoom on" data-z="2">2×</button>
+    <button class="btn zoom" data-z="4">4×</button>
+  </div>
+  <div id="stats">lädt …</div>
+  <div id="status">…</div>
+</header>
+
+<div id="brokenList"></div>
+
+<h2 id="h-palette">Palette</h2>
+<section id="sec-palette"><div id="palette" class="grid"></div></section>
+
+<h2>Terrain — Nahtlosigkeit (zufällige Varianten)</h2>
+<p class="note">Kein sichtbares 32er-Raster erlaubt. Rechts dasselbe Feld mit Erz-Overlays.</p>
+<section id="sec-terrain"><div class="row" id="terrainRow"></div></section>
+
+<h2>Gebäude — animiert, 4 Rotationen</h2>
+<section id="sec-buildings"><div id="buildings"></div></section>
+
+<h2>Laufend vs. Idle</h2>
+<section id="sec-idle"><div class="grid" id="idlePairs"></div></section>
+
+<h2>Items auf dem Band (Lesbarkeitstest)</h2>
+<section id="sec-items">
+  <div class="row"><span class="name">Band 1× / 2×</span><canvas id="beltTest"></canvas></div>
+  <div class="grid" id="items"></div>
+</section>
+
+<h2>Alle Sprites</h2>
+<section id="sec-overview"><div class="grid" id="all"></div></section>
+
+<h2>Partikel-Spielplatz</h2>
+<section id="sec-particles">
+  <div class="row" id="pButtons"></div>
+  <div class="row">
+    <canvas id="particles" width="640" height="260"></canvas>
+    <canvas id="scene" width="384" height="260"></canvas>
+    <div id="pStats" class="tag"></div>
+  </div>
+</section>
+
+<script type="module">
+import { createArtPack, ART_TILE } from './artpack.js';
+import { SPRITE_NAMES, ART_BUILDINGS, ART_ITEMS } from './sprite-names.js';
+import { ART_PALETTE, ART_PALETTE_GROUPS, ART_PALETTE_SIZE } from './palette.js';
+
+const errors = [];
+window.addEventListener('error', (e) => errors.push(String(e.message)));
+
+const art = createArtPack();
+let ZOOM = 2;
+const animated = [];   // {canvas, name, rot, fps}
+const $ = (id) => document.getElementById(id);
+
+function mkCanvas(w, h, zoom) {
+  const c = document.createElement('canvas');
+  c.width = w * zoom; c.height = h * zoom;
+  const ctx = c.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  return c;
+}
+
+function spriteCell(name, opts) {
+  const o = opts || {};
+  const size = art.size(name);
+  const wrap = document.createElement('div');
+  wrap.className = 'cell';
+  const c = mkCanvas(size.w, size.h, ZOOM);
+  c.dataset.name = name;
+  c.dataset.rot = o.rot || 0;
+  wrap.appendChild(c);
+  if (o.label !== false) {
+    const l = document.createElement('div');
+    l.className = 'lbl';
+    l.textContent = o.labelText || name;
+    wrap.appendChild(l);
+  }
+  const paint = (frame) => {
+    const ctx = c.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, c.width, c.height);
+    art.draw(ctx, name, 0, 0, { scale: ZOOM, rot: o.rot || 0, frame: frame | 0 });
+  };
+  paint(o.frame || 0);
+  if (art.frameCount(name) > 1 && o.frame == null) animated.push({ paint, speed: o.speed || 8 });
+  return { wrap, canvas: c, paint };
+}
+
+// --- palette ---------------------------------------------------------------
+function buildPalette() {
+  const root = $('palette');
+  root.innerHTML = '';
+  for (const [group, keys] of ART_PALETTE_GROUPS) {
+    const g = document.createElement('div');
+    g.className = 'swgroup';
+    const gn = document.createElement('div');
+    gn.className = 'gname'; gn.textContent = group;
+    g.appendChild(gn);
+    for (const k of keys) {
+      const s = document.createElement('div');
+      s.className = 'sw';
+      s.style.background = ART_PALETTE[k];
+      s.title = k + ' ' + ART_PALETTE[k];
+      const t = document.createElement('span'); t.textContent = k;
+      s.appendChild(t);
+      g.appendChild(s);
+    }
+    root.appendChild(g);
+  }
+}
+
+// --- terrain seam test -----------------------------------------------------
+function buildTerrain() {
+  const row = $('terrainRow');
+  row.innerHTML = '';
+  const kinds = ['grass', 'dirt', 'sand', 'stone', 'water'];
+  const variants = ['', '.a', '.b', '.c'];
+  const ores = ['iron', 'copper', 'coal', 'stone', 'crystal', 'oil'];
+  const W = 12, H = 8;
+  for (let pass = 0; pass < 2; pass++) {
+    const c = mkCanvas(W * ART_TILE, H * ART_TILE, ZOOM === 4 ? 2 : ZOOM);
+    const ctx = c.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    const z = ZOOM === 4 ? 2 : ZOOM;
+    let seed = 12345;
+    const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const kind = kinds[Math.min(4, Math.floor(x * 5 / W))];
+        const v = variants[(rnd() * 4) | 0];
+        art.draw(ctx, 'ground.' + kind + v, x * ART_TILE * z, y * ART_TILE * z, { scale: z });
+        if (pass === 1 && rnd() < 0.55) {
+          const ore = ores[(rnd() * ores.length) | 0];
+          const d = 1 + ((rnd() * 3) | 0);
+          art.draw(ctx, 'ore.' + ore + '.' + d, x * ART_TILE * z, y * ART_TILE * z, { scale: z });
+        }
+      }
+    }
+    const wrap = document.createElement('div');
+    wrap.className = 'cell';
+    wrap.appendChild(c);
+    const l = document.createElement('div');
+    l.className = 'lbl';
+    l.textContent = pass === 0 ? 'Boden (5 Sorten × 4 Varianten)' : 'mit Erz-Overlays';
+    wrap.appendChild(l);
+    row.appendChild(wrap);
+  }
+}
+
+// --- buildings: frames + rotations -----------------------------------------
+function buildBuildings() {
+  const root = $('buildings');
+  root.innerHTML = '';
+  for (const name of Object.keys(ART_BUILDINGS)) {
+    const row = document.createElement('div');
+    row.className = 'row';
+    const n = document.createElement('span');
+    n.className = 'name';
+    n.textContent = name + ' (' + art.frameCount(name) + 'f)';
+    row.appendChild(n);
+
+    const frames = document.createElement('div');
+    frames.className = 'frames';
+    for (let f = 0; f < art.frameCount(name); f++) {
+      frames.appendChild(spriteCell(name, { frame: f, label: false }).wrap);
+    }
+    row.appendChild(frames);
+
+    const tag = document.createElement('span');
+    tag.className = 'tag'; tag.textContent = '▶ live';
+    row.appendChild(tag);
+    row.appendChild(spriteCell(name, { label: false }).wrap);
+
+    const rt = document.createElement('span');
+    rt.className = 'tag'; rt.textContent = 'rot 0..3';
+    row.appendChild(rt);
+    const rots = document.createElement('div');
+    rots.className = 'frames';
+    for (let r = 0; r < 4; r++) rots.appendChild(spriteCell(name, { rot: r, label: false }).wrap);
+    row.appendChild(rots);
+    root.appendChild(row);
+  }
+}
+
+// --- idle comparison -------------------------------------------------------
+function buildIdle() {
+  const root = $('idlePairs');
+  root.innerHTML = '';
+  for (const name of Object.keys(ART_BUILDINGS)) {
+    const wrap = document.createElement('div');
+    wrap.className = 'cell';
+    const pair = document.createElement('div');
+    pair.className = 'pair';
+    pair.appendChild(spriteCell(name, { label: false }).wrap);
+    const vs = document.createElement('span'); vs.className = 'vs'; vs.textContent = '→';
+    pair.appendChild(vs);
+    pair.appendChild(spriteCell(name + '.idle', { label: false }).wrap);
+    wrap.appendChild(pair);
+    const l = document.createElement('div');
+    l.className = 'lbl'; l.textContent = name + ' / idle';
+    wrap.appendChild(l);
+    root.appendChild(wrap);
+  }
+}
+
+// --- items -----------------------------------------------------------------
+let beltAnim = null;
+function buildItems() {
+  const root = $('items');
+  root.innerHTML = '';
+  for (const it of ART_ITEMS) {
+    root.appendChild(spriteCell('item.' + it, { labelText: it }).wrap);
+  }
+  const c = $('beltTest');
+  c.width = 26 * ART_TILE; c.height = ART_TILE * 3;
+  const ctx = c.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  beltAnim = (t) => {
+    ctx.fillStyle = '#1b1e26';
+    ctx.fillRect(0, 0, c.width, c.height);
+    const f = (t / 60) | 0;
+    // 1x row
+    for (let x = 0; x < 26; x++) art.draw(ctx, 'belt', x * 32, 0, { frame: f, rot: 0 });
+    for (let i = 0; i < ART_ITEMS.length; i++) {
+      const x = (i * 48 + (t / 24)) % (26 * 32);
+      art.draw(ctx, 'item.' + ART_ITEMS[i], Math.round(x), 8);
+    }
+    // 2x row
+    for (let x = 0; x < 13; x++) art.draw(ctx, 'belt.fast', x * 64, 32, { frame: f, rot: 0, scale: 2 });
+    for (let i = 0; i < ART_ITEMS.length; i++) {
+      const x = (i * 96 + (t / 12)) % (26 * 32);
+      art.draw(ctx, 'item.' + ART_ITEMS[i], Math.round(x), 48, { scale: 2 });
+    }
+  };
+}
+
+// --- all sprites -----------------------------------------------------------
+function buildAll(report) {
+  const root = $('all');
+  root.innerHTML = '';
+  for (const name of SPRITE_NAMES) {
+    const cell = spriteCell(name, {});
+    if (report && report.brokenSet.has(name)) cell.wrap.classList.add('broken');
+    root.appendChild(cell.wrap);
+  }
+}
+
+// --- sprite verification ---------------------------------------------------
+function verify() {
+  const probe = document.createElement('canvas');
+  probe.width = 64; probe.height = 64;
+  const ctx = probe.getContext('2d', { willReadFrequently: true });
+  ctx.imageSmoothingEnabled = false;
+  const broken = [];
+  const sigs = new Map();
+  for (const name of SPRITE_NAMES) {
+    ctx.clearRect(0, 0, 64, 64);
+    art.draw(ctx, name, 0, 0, {});
+    const size = art.size(name);
+    const d = ctx.getImageData(0, 0, size.w, size.h).data;
+    let opaque = 0, magenta = 0, h = 2166136261;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] > 0) opaque++;
+      if (d[i] > 240 && d[i + 1] < 20 && d[i + 2] > 240) magenta++;
+      h = Math.imul(h ^ (d[i] + d[i + 1] * 7 + d[i + 2] * 13 + d[i + 3] * 3), 16777619) >>> 0;
+    }
+    const total = size.w * size.h;
+    const isBroken = !art.has(name) || opaque < total * 0.02 || magenta > total * 0.3;
+    if (isBroken) broken.push({ name, opaque, magenta, total });
+    const prev = sigs.get(h);
+    if (prev) prev.push(name); else sigs.set(h, [name]);
+  }
+  const dupes = [];
+  for (const [, names] of sigs) if (names.length > 1) dupes.push(names);
+  return { broken, brokenSet: new Set(broken.map((b) => b.name)), dupes, signatures: sigs.size };
+}
+
+// --- particles -------------------------------------------------------------
+const ps = art.createParticles();
+const pc = $('particles');
+const pctx = pc.getContext('2d');
+pctx.imageSmoothingEnabled = false;
+const sc = $('scene');
+const sctx = sc.getContext('2d');
+sctx.imageSmoothingEnabled = false;
+const scene = art.createParticles(600);
+const KINDS = ['smoke', 'spark', 'dust', 'steam', 'pop', 'sparkle'];
+const KIND_X = { smoke: 60, spark: 155, dust: 250, steam: 345, pop: 440, sparkle: 545 };
+const emitters = new Set(KINDS);
+function buildParticleButtons() {
+  const root = $('pButtons');
+  root.innerHTML = '';
+  for (const k of KINDS) {
+    const b = document.createElement('button');
+    b.className = 'btn' + (emitters.has(k) ? ' on' : '');
+    b.textContent = k;
+    b.onclick = () => {
+      if (emitters.has(k)) emitters.delete(k); else emitters.add(k);
+      b.classList.toggle('on');
+    };
+    root.appendChild(b);
+  }
+  const stress = document.createElement('button');
+  stress.className = 'btn';
+  stress.textContent = '+500 (Stresstest)';
+  stress.onclick = () => {
+    for (const k of KINDS) ps.spawn(k, 100 + Math.random() * 440, 120, { count: 84 });
+  };
+  root.appendChild(stress);
+  const clr = document.createElement('button');
+  clr.className = 'btn';
+  clr.textContent = 'clear';
+  clr.onclick = () => ps.clear();
+  root.appendChild(clr);
+}
+pc.addEventListener('mousemove', (e) => {
+  const r = pc.getBoundingClientRect();
+  ps.spawn('sparkle', e.clientX - r.left, e.clientY - r.top, { count: 2 });
+});
+
+// --- main loop -------------------------------------------------------------
+let last = performance.now();
+let acc = 0, fps = 0, frames = 0, fpsT = 0;
+function loop(now) {
+  const dt = Math.min(64, now - last);
+  last = now;
+  acc += dt; frames++; fpsT += dt;
+  if (fpsT > 500) { fps = Math.round(frames * 1000 / fpsT); frames = 0; fpsT = 0; }
+
+  const f = (now / 90) | 0;
+  for (const a of animated) a.paint((now / (1000 / a.speed)) | 0);
+  if (beltAnim) beltAnim(now);
+
+  // particle playground: one labelled emitter column per kind
+  for (const k of emitters) {
+    const x = KIND_X[k];
+    ps.spawn(k, x, (k === 'smoke' || k === 'steam') ? 215 : 140, { count: 3 });
+  }
+  ps.update(dt);
+  pctx.fillStyle = '#101219';
+  pctx.fillRect(0, 0, pc.width, pc.height);
+  pctx.strokeStyle = '#22252e';
+  for (let g = 0; g < pc.width; g += 32) pctx.strokeRect(g + 0.5, 0.5, 32, pc.height - 1);
+  ps.draw(pctx);
+  pctx.fillStyle = '#8f94a3';
+  pctx.font = '10px monospace';
+  for (const k of KINDS) pctx.fillText(k, KIND_X[k] - 16, 252);
+
+  // little scene: machines actually emitting the right particles
+  sctx.fillStyle = '#101219';
+  sctx.fillRect(0, 0, sc.width, sc.height);
+  for (let x = 0; x < 12; x++) {
+    for (let y = 0; y < 8; y++) art.draw(sctx, 'ground.dirt.b', x * 32, y * 32);
+  }
+  const bf = (now / 80) | 0;
+  for (let x = 0; x < 12; x++) art.draw(sctx, 'belt', x * 32, 160, { frame: bf, rot: 0 });
+  art.draw(sctx, 'furnace', 32, 96, { frame: (now / 160) | 0 });
+  art.draw(sctx, 'miner', 160, 96, { frame: (now / 100) | 0 });
+  art.draw(sctx, 'sink', 288, 96, { frame: (now / 160) | 0 });
+  art.draw(sctx, 'furnace.idle', 224, 32);
+  scene.spawn('smoke', 48, 96, { count: 1 });
+  scene.spawn('spark', 176, 126, { count: 1, spread: 3 });
+  scene.spawn('dust', 176, 126, { count: 1 });
+  scene.spawn('sparkle', 304, 112, { count: 1 });
+  scene.spawn('steam', 300, 100, { count: 1 });
+  for (let i = 0; i < ART_ITEMS.length; i++) {
+    const x = (i * 40 + now / 22) % 384;
+    art.draw(sctx, 'item.' + ART_ITEMS[i], Math.round(x), 168);
+  }
+  scene.update(dt);
+  scene.draw(sctx);
+  sctx.fillStyle = '#8f94a3';
+  sctx.font = '10px monospace';
+  sctx.fillText('Szene: Rauch / Funken / Staub / Sparkle', 6, 12);
+
+  $('pStats').textContent = `Partikel: ${ps.count + scene.count} / ${ps.capacity} · ${fps} fps`;
+  requestAnimationFrame(loop);
+}
+
+// --- boot ------------------------------------------------------------------
+function rebuild() {
+  const report = window.artPreviewReport;
+  animated.length = 0;
+  buildPalette();
+  buildTerrain();
+  buildBuildings();
+  buildIdle();
+  buildItems();
+  buildAll(report);
+}
+
+const report = verify();
+const st = art.stats;
+$('stats').innerHTML =
+  `Atlas <b>${st.atlasWidth}×${st.atlasHeight}</b> · Aufbau <b>${st.buildMs.toFixed(1)} ms</b> · ` +
+  `Sprites <b>${st.spriteCount}</b> · Zellen <b>${st.cellCount}</b> · Palette <b>${ART_PALETTE_SIZE}</b> Farben`;
+const statusEl = $('status');
+if (report.broken.length === 0 && errors.length === 0) {
+  statusEl.className = 'ok';
+  statusEl.textContent = `✔ ${SPRITE_NAMES.length} Sprites OK`;
+} else {
+  statusEl.className = 'bad';
+  statusEl.textContent = `✖ ${report.broken.length} kaputt / ${errors.length} Fehler`;
+  $('brokenList').textContent = 'Kaputt: ' + report.broken.map((b) => b.name).join(', ');
+}
+
+window.artPreviewReport = {
+  total: SPRITE_NAMES.length,
+  broken: report.broken,
+  brokenSet: report.brokenSet,
+  duplicates: report.dupes,
+  distinctSignatures: report.signatures,
+  atlas: { w: st.atlasWidth, h: st.atlasHeight, buildMs: st.buildMs, cells: st.cellCount },
+  paletteSize: ART_PALETTE_SIZE,
+  errors,
+  atlasBroken: st.broken,
+};
+
+for (const b of document.querySelectorAll('.zoom')) {
+  b.onclick = () => {
+    ZOOM = parseInt(b.dataset.z, 10);
+    for (const o of document.querySelectorAll('.zoom')) o.classList.toggle('on', o === b);
+    rebuild();
+  };
+}
+
+rebuild();
+buildParticleButtons();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
