@@ -1,0 +1,4 @@
+node_modules/
+
+# Screenshots written by tests/browser-e2e.mjs
+pixelworks-*.png

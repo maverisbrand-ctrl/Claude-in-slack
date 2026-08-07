@@ -31,6 +31,7 @@ export function rndrCreate(canvas, art) {
     chunks: new Map(),
     chunkWorld: null,
     particles: art.createParticles(),
+    frameCache: new Map(),
     lastFxIndex: 0,
     smokeTimer: 0,
     frameCount: 0,
@@ -99,6 +100,25 @@ function rndrChunk(r, world, cx, cy) {
   ch = { canvas: cv };
   r.chunks.set(key, ch);
   return ch;
+}
+
+// Precomputed so the hot loops never build a string.
+function rndrBuildItemSprites() {
+  const out = new Array(CST_ITEMS.length);
+  for (let i = 0; i < CST_ITEMS.length; i++) out[i] = 'item.' + CST_ITEMS[i];
+  return out;
+}
+
+const RNDR_ITEM_SPRITE = rndrBuildItemSprites();
+
+// art.frameCount() may do real work; the answer never changes.
+function rndrFrames(r, name) {
+  let n = r.frameCache.get(name);
+  if (n === undefined) {
+    n = Math.max(1, r.art.frameCount(name) | 0);
+    r.frameCache.set(name, n);
+  }
+  return n;
 }
 
 const RNDR_OPTS = { rot: 0, frame: 0, scale: 1, alpha: 1, tint: null };
@@ -188,7 +208,7 @@ export function rndrDraw(r, app) {
         continue;
       }
       const name = rndrBeltSprite(b);
-      const frames = art.frameCount(name);
+      const frames = rndrFrames(r, name);
       const speed = b.period === 2 ? 1 : 0.5;
       const frame = Math.floor(tickF * speed) % frames;
       art.draw(ctx, name, px, py, rndrOpts(b.curve ? b.inDir : b.rot, frame));
@@ -272,7 +292,7 @@ function rndrBeltItems(r, ctx, b, tx, ty, tick, alpha) {
       px = cx + outX * (u - 0.5) * ART_TILE;
       py = cy + outY * (u - 0.5) * ART_TILE;
     }
-    art.draw(ctx, 'item.' + CST_ITEMS[item], px - 8, py - 8, rndrOpts(0, 0));
+    art.draw(ctx, RNDR_ITEM_SPRITE[item], px - 8, py - 8, rndrOpts(0, 0));
   }
 }
 
@@ -296,7 +316,7 @@ function rndrBuilding(r, ctx, b, tickF) {
   }
   const active = b.type === 'sink' || b.type === 'trash' || b.type === 'tunnel_out' || b.running;
   const name = active ? base : base + '.idle';
-  const frames = art.frameCount(base);
+  const frames = rndrFrames(r, base);
   const frame = active ? Math.floor(tickF / 3) % frames : 0;
   art.draw(ctx, name, px, py, rndrOpts(b.rot, frame));
 }

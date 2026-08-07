@@ -705,17 +705,19 @@ function simTickProcessor(world, b) {
   simPushMachineOutput(world, b);
   if (b.recipeIdx >= 0) {
     b.timer--;
-    if (b.timer <= 0) {
-      const r = CST_RECIPES[b.recipeIdx];
-      b.outItem = r.outItem;
-      b.outCount += r.outCount;
-      world.producedCounts[r.outItem] += r.outCount;
-      b.recipeIdx = -1;
+    if (b.timer > 0) {
+      b.running = true;
+      b.blocked = false;
+      b.starved = false;
+      return;
     }
-    b.running = true;
-    b.blocked = false;
-    b.starved = false;
-    return;
+    const r = CST_RECIPES[b.recipeIdx];
+    b.outItem = r.outItem;
+    b.outCount += r.outCount;
+    world.producedCounts[r.outItem] += r.outCount;
+    b.recipeIdx = -1;
+    // fall through: starting the next craft in the same tick keeps the cycle
+    // length exactly `r.ticks` instead of `r.ticks + 1`
   }
   const list = CST_MACHINE_RECIPES[b.type];
   let satisfiable = false;

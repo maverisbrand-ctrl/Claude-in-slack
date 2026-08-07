@@ -8,6 +8,31 @@ export function hbWorld(levelId) {
   return simCreateWorld(lvGetLevel(levelId));
 }
 
+const HB_ALL_TOOLS = [
+  'belt', 'belt_fast', 'tunnel_in', 'tunnel_out', 'miner', 'furnace',
+  'press', 'cutter', 'mixer', 'assembler', 'splitter', 'merger', 'sink', 'trash',
+];
+
+// Empty sandbox world for mechanic tests.
+export function hbBlankWorld(w, h, opts) {
+  const o = opts || {};
+  return simCreateWorld({
+    id: 99, name: 'test', act: 'T', hint: '',
+    w, h, seed: o.seed || 7,
+    ground: 'grass',
+    terrain: o.terrain || [],
+    patches: o.patches || [],
+    fixed: o.fixed || [],
+    tools: o.tools || HB_ALL_TOOLS,
+    budget: o.budget == null ? null : o.budget,
+    buildRect: o.buildRect || null,
+    goal: o.goal || { type: 'endless' },
+    stars: { ticks: 0, buildings: 0 },
+    endlessStars: null,
+    rules: o.rules || {},
+  });
+}
+
 function hbDir(ax, ay, bx, by) {
   if (bx > ax) return 0;
   if (by > ay) return 1;

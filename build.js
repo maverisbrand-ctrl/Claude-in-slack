@@ -84,13 +84,21 @@ const css = fs.existsSync(path.join(ROOT, 'styles.css'))
   ? fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8')
   : '';
 
-html = html.replace(/<link[^>]+href=["']\.?\/?styles\.css["'][^>]*>/i, `<style>\n${css}\n</style>`);
+const beforeCss = html;
+html = html.replace(/<link[^>]+href=["']\.?\/?styles\.css["'][^>]*>/i, () => `<style>\n${css}\n</style>`);
+if (css && html === beforeCss) throw new Error('Failed to inline styles.css — check the <link> tag in index.html');
+
+const beforeScript = html;
 html = html.replace(
   /<script[^>]+src=["']\.?\/?src\/main\.js["'][^>]*><\/script>/i,
-  `<script type="module">\n"use strict";\n${bundle}\n</script>`
+  () => `<script type="module">\n"use strict";\n${bundle}\n</script>`
 );
+if (html === beforeScript) throw new Error('Failed to inline src/main.js — check the <script> tag in index.html');
 
-if (html.includes('src/main.js')) throw new Error('Failed to inline src/main.js — check the <script> tag in index.html');
+// Nothing may still be loaded from disk: a leftover src=/href= would mean the
+// single-file build silently depends on files that are not shipped with it.
+const leftover = html.match(/<(?:script|link)\b[^>]*\b(?:src|href)\s*=\s*["'](?!https?:|data:|#)[^"']+["'][^>]*>/i);
+if (leftover) throw new Error('Un-inlined external reference in dist output: ' + leftover[0]);
 
 fs.mkdirSync(OUT_DIR, { recursive: true });
 fs.writeFileSync(OUT_FILE, html);

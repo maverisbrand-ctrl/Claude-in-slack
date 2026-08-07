@@ -6,6 +6,7 @@ import { createArtPack } from './art/artpack.js';
 import { CST_TICK_MS, CST_MAX_CATCHUP_TICKS, CST_SPEEDS } from './game/constants.js';
 import {
   simCreateWorld, simTick, simStars, simPlacedCount, simPlace, simRemoveAt,
+  simEnsureTopology,
 } from './game/sim.js';
 import { savSerializeWorld, savDeserializeWorld, SAV_VERSION } from './game/serialize.js';
 import { lvGetLevel, LV_LEVELS } from './levels/levels.js';
@@ -63,7 +64,8 @@ function mainBoot() {
   app.hud = uiCreateHud(app);
 
   app.toast = (msg) => uiToast(app.hud, msg);
-  app.notify = () => uiRefresh(app.hud);
+  // keep belt curves / tunnel links correct even while the game is paused
+  app.notify = () => { simEnsureTopology(app.world); uiRefresh(app.hud); };
 
   app.setTool = (type) => {
     if (!app.world.toolSet.has(type)) { app.toast('In diesem Level gesperrt'); return; }
@@ -124,6 +126,11 @@ function mainBoot() {
       buildings: simPlacedCount(app.world),
     }),
     levels: LV_LEVELS.map((l) => l.id),
+    // tile centre in CSS pixels — used by the headless browser check
+    screenOf: (tx, ty) => ({
+      x: ((tx + 0.5) * 32 - app.cam.x) * app.cam.zoom,
+      y: ((ty + 0.5) * 32 - app.cam.y) * app.cam.zoom,
+    }),
   };
 
   app.lastFrameMs = performance.now();

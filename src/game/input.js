@@ -97,13 +97,21 @@ export function inpUpdateGhosts(inp) {
   const type = app.tool;
   const linear = type === 'belt' || type === 'belt_fast';
   const tiles = inp.dragging ? inp.path : (app.hoverX >= 0 ? [[app.hoverX, app.hoverY]] : []);
+  const multi = tiles.length > 1;
   for (let i = 0; i < tiles.length; i++) {
     const t = tiles[i];
     let rot = app.rot;
-    if (linear && tiles.length > 1) {
+    if (linear && multi) {
       rot = i < tiles.length - 1
         ? inpDirBetween(t, tiles[i + 1])
         : inpDirBetween(tiles[i - 1], t);
+    }
+    // A long drag must never bulldoze a machine you spent time placing —
+    // it flows around it. A deliberate single click still replaces.
+    const existing = simBuildingAt(app.world, t[0], t[1]);
+    if (multi && existing && existing.kind !== 'transport') {
+      ghosts.push({ x: t[0], y: t[1], type: null, rot, ok: false, skip: true });
+      continue;
     }
     const ok = simCanPlace(app.world, type, t[0], t[1], {}).ok;
     ghosts.push({ x: t[0], y: t[1], type, rot, ok });
