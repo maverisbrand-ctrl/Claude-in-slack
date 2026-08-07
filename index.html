@@ -113,8 +113,11 @@
   }
   .title p{ margin-top:10px; font-size:clamp(11px,1.9vh,15px); letter-spacing:.46em; text-transform:uppercase; color:#9dbbe6; }
 
+  /* KEIN pointer-events:auto hier — das würde das pointer-events:none des
+     ausgeblendeten Overlays aufheben, und der unsichtbare Knopf säße mitten
+     im Spielfeld und finge Eingaben ab. Sichtbare Overlays vererben 'auto'. */
   .btn{
-    pointer-events:auto; cursor:pointer; border:0; position:relative;
+    cursor:pointer; border:0; position:relative;
     font-family:'Cinzel',serif; font-weight:700; font-size:clamp(15px,2.3vh,21px); letter-spacing:.2em; text-transform:uppercase;
     color:#20160a; padding:16px 42px; border-radius:99px;
     background:linear-gradient(180deg,#ffe9b8,#ffc46a 45%,#f39b34);
@@ -163,7 +166,7 @@
 
   .corner{
     position:absolute; right:max(16px, env(safe-area-inset-right)); bottom:max(16px, env(safe-area-inset-bottom));
-    display:flex; gap:8px; pointer-events:auto;
+    display:flex; gap:8px;
   }
   .icb{
     width:38px; height:38px; border-radius:12px; border:0; cursor:pointer;
@@ -178,13 +181,31 @@
   /* touch controls */
   #touch{ position:absolute; inset:0; display:none; }
   body.touch #touch{ display:block; }
-  .tz{ position:absolute; bottom:0; height:100%; width:34%; }
+  .tz{ position:absolute; top:0; bottom:0; width:34%; }
   #tl{ left:0 } #tr{ right:0 }
-  #tglide{ position:absolute; left:34%; right:34%; bottom:0; height:46%; }
-  #tdash{ position:absolute; left:34%; right:34%; top:0; height:54%; }
+  /* Eine einzige Mittelzone: kurz tippen = Dash, halten = Gleiten. */
+  #tmid{ position:absolute; left:34%; right:34%; top:0; bottom:0; }
 
+  #tguide{ position:absolute; inset:0; display:none; pointer-events:none; }
+  body.touch #tguide.on{ display:flex; animation:tgFade 5.4s ease forwards; }
+  @keyframes tgFade{ 0%{opacity:0} 7%{opacity:1} 70%{opacity:1} 100%{opacity:0} }
+  .tg{
+    flex:34; display:flex; flex-direction:column; align-items:center; justify-content:flex-end;
+    padding-bottom:12vh; gap:5px; text-align:center;
+    font-size:11px; letter-spacing:.22em; text-transform:uppercase; color:#c3d6f2;
+    background:rgba(8,14,32,.26); box-shadow:inset 0 0 0 1px rgba(255,255,255,.09);
+  }
+  .tg.tgm{ flex:32; background:rgba(8,14,32,.44); }
+  .tg span{ font-size:24px; color:var(--gold); line-height:1 }
+  .tg b, .tg i{ font-family:'Cinzel',serif; font-size:16px; letter-spacing:.1em; font-style:normal; }
+  .tg b{ color:var(--gold) } .tg i{ color:#8fd0ff; margin-top:14px }
+  .tg em{ font-style:normal; font-size:9.5px; letter-spacing:.14em; color:#8ea5c8 }
+
+  .keys-touch{ display:none }
+  body.touch .keys-touch{ display:flex }
+  body.touch .keys-key{ display:none }
   @media (max-width:520px){
-    .keys{ display:none }
+    .keys-key{ display:none }
   }
 </style>
 </head>
@@ -202,7 +223,14 @@
 
   <div id="touch">
     <div class="tz" id="tl"></div><div class="tz" id="tr"></div>
-    <div id="tglide"></div><div id="tdash"></div>
+    <div id="tmid"></div>
+  </div>
+
+  <!-- Zonen-Einweisung, blendet bei den ersten Läufen kurz ein -->
+  <div id="tguide">
+    <div class="tg"><span>◀</span>Links</div>
+    <div class="tg tgm"><b>Tippen</b>Klingen-Dash<em>zerschneidet Wolken</em><i>Halten</i>Gleiten</div>
+    <div class="tg"><span>▶</span>Rechts</div>
   </div>
 
   <!-- MENU -->
@@ -212,12 +240,17 @@
       <p>Der Ritter der unendlichen Wolken</p>
     </div>
     <button class="btn" id="btnPlay">Aufsteigen</button>
-    <div class="keys">
+    <div class="keys keys-key">
       <div class="key"><kbd>A</kbd><kbd>D</kbd> Bewegen</div>
       <div class="key"><kbd>S</kbd> Umhang-Gleiten</div>
       <div class="key"><kbd>Leer</kbd> Klingen-Dash</div>
       <div class="key"><kbd>P</kbd> Pause</div>
       <div class="key"><kbd>M</kbd> Ton</div>
+    </div>
+    <div class="keys keys-touch">
+      <div class="key"><kbd>Rand ◀ ▶</kbd> Bewegen</div>
+      <div class="key"><kbd>Mitte tippen</kbd> Klingen-Dash</div>
+      <div class="key"><kbd>Mitte halten</kbd> Umhang-Gleiten</div>
     </div>
     <div class="hint">Gleite in Aufwinde · Zerschneide Wolken · Fülle das Äther-Herz</div>
     <div class="corner">
@@ -548,8 +581,15 @@ function bindZone(id, on, off){
 }
 bindZone('tl', () => touchState.l = true, () => touchState.l = false);
 bindZone('tr', () => touchState.r = true, () => touchState.r = false);
-bindZone('tglide', () => touchState.g = true, () => touchState.g = false);
-bindZone('tdash', () => dashQueued = true);
+// Mittelzone: Gleiten setzt sofort ein (fühlt sich direkt an), und wird beim
+// Loslassen als kurzer Tipp erkannt, löst das stattdessen den Dash aus.
+let midDown = 0;
+bindZone('tmid',
+  () => { midDown = performance.now(); touchState.g = true; },
+  () => {
+    if (midDown && performance.now() - midDown < 220) dashQueued = true;
+    midDown = 0; touchState.g = false;
+  });
 
 function readInput(){
   let x = 0;
@@ -1068,6 +1108,16 @@ function startGame(){
   document.getElementById('hud').classList.add('on');
   Audio_.play(true); Audio_.setMood(0);
   toast(BIOMES[0].name, BIOMES[0].sub);
+
+  // Touch-Einweisung bei den ersten Läufen einblenden
+  if (isTouch){
+    const seen = +(localStorage.getItem('cb_tguide') || 0);
+    if (seen < 3){
+      localStorage.setItem('cb_tguide', String(seen + 1));
+      const el = document.getElementById('tguide');
+      el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+    }
+  }
 }
 
 function onBiomeEnter(b){

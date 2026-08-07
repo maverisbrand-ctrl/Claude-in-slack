@@ -16,8 +16,23 @@ keine Installation, kein Server, keine Abhängigkeiten.
 | `Leertaste` | **Klingen-Dash** — einmal pro Sprung, zerschneidet Wolken und Gegner |
 | `P` / `Esc` | Pause · `M` Ton · `R` Neustart |
 
-Auf dem Handy: linke/rechte Bildschirmhälfte zum Bewegen, unten Mitte gleiten,
-oben Mitte dashen. Geräteneigung funktioniert ebenfalls.
+### Auf dem Handy
+
+Der Bildschirm ist in drei Spalten geteilt:
+
+| Zone | Wirkung |
+|---|---|
+| Linker Rand (34 %) | Nach links |
+| Rechter Rand (34 %) | Nach rechts |
+| **Mitte kurz antippen** | **Klingen-Dash** — zerschneidet Wolken und Gegner |
+| **Mitte gedrückt halten** | Umhang-Gleiten |
+
+Die Mittelspalte ist also eine einzige Zone: Antippen schlägt zu, Halten gleitet.
+Bei den ersten drei Läufen blendet sich die Einteilung kurz ein.
+
+Geräteneigung steuert ebenfalls, sofern der Browser sie ohne Rückfrage
+freigibt — auf iOS verlangt Safari dafür eine Berechtigung, die das Spiel nicht
+anfordert; dort funktionieren die Touch-Zonen.
 
 ## Was das Spiel ausmacht
 
