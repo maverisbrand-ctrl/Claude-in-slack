@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>PIXELWORKS</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="canvas"></canvas>
+
+  <div id="ui">
+    <div id="topbar">
+      <div id="level-box">
+        <div id="level-name">PIXELWORKS</div>
+        <div id="level-hint"></div>
+      </div>
+      <div id="goal-box">
+        <div id="goal-title">Ziel</div>
+        <div id="goal-bar"><div id="goal-fill"></div></div>
+        <div id="goal-text"></div>
+      </div>
+      <div id="stat-box">
+        <div class="stat"><span class="stat-label">Zeit</span><span id="stat-time">0:00</span></div>
+        <div class="stat"><span class="stat-label">Gebäude</span><span id="stat-buildings">0</span></div>
+        <div class="stat"><span class="stat-label">Durchsatz</span><span id="stat-rate">0/min</span></div>
+      </div>
+    </div>
+
+    <div id="sidebar">
+      <button id="btn-pause" class="side-btn" title="Pause (Leertaste)">⏸</button>
+      <button id="btn-speed" class="side-btn" title="Geschwindigkeit (+/-)">1×</button>
+      <button id="btn-undo" class="side-btn" title="Rückgängig (Strg+Z)">↶</button>
+      <button id="btn-restart" class="side-btn" title="Level neu starten">⟲</button>
+      <button id="btn-levels" class="side-btn" title="Levelauswahl (Esc)">☰</button>
+      <button id="btn-help" class="side-btn" title="Hilfe &amp; Rezepte">?</button>
+    </div>
+
+    <div id="inspect"></div>
+    <div id="toast"></div>
+
+    <div id="toolbar"></div>
+  </div>
+
+  <div id="overlay" class="hidden">
+    <div id="overlay-card"></div>
+  </div>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
