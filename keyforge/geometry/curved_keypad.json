@@ -1,0 +1,311 @@
+{
+  "name": "curved keypad, 36 keys (keys folded around the fingers)",
+  "note": "Reach distances are ~0.3 units instead of 1.0, because the keys come to the finger rather than the finger travelling to them.",
+  "fingers": {
+    "LP": {
+      "hand": "L",
+      "strength": 0.55,
+      "column": 0
+    },
+    "LR": {
+      "hand": "L",
+      "strength": 0.7,
+      "column": 1
+    },
+    "LM": {
+      "hand": "L",
+      "strength": 0.9,
+      "column": 2
+    },
+    "LI": {
+      "hand": "L",
+      "strength": 1.0,
+      "column": 3
+    },
+    "LT": {
+      "hand": "L",
+      "strength": 0.85,
+      "column": 4
+    },
+    "RI": {
+      "hand": "R",
+      "strength": 1.0,
+      "column": 3
+    },
+    "RM": {
+      "hand": "R",
+      "strength": 0.9,
+      "column": 2
+    },
+    "RR": {
+      "hand": "R",
+      "strength": 0.7,
+      "column": 1
+    },
+    "RP": {
+      "hand": "R",
+      "strength": 0.55,
+      "column": 0
+    },
+    "RT": {
+      "hand": "R",
+      "strength": 0.85,
+      "column": 4
+    }
+  },
+  "keys": [
+    {
+      "id": "LP_h",
+      "x": 0.0,
+      "y": 1.0,
+      "finger": "LP",
+      "home": true
+    },
+    {
+      "id": "LP_u",
+      "x": 0.0,
+      "y": 0.72,
+      "finger": "LP",
+      "awkward": 1.05
+    },
+    {
+      "id": "LP_d",
+      "x": 0.0,
+      "y": 1.3,
+      "finger": "LP",
+      "awkward": 1.15
+    },
+    {
+      "id": "LP_i",
+      "x": 0.34,
+      "y": 1.0,
+      "finger": "LP",
+      "awkward": 1.2
+    },
+    {
+      "id": "LR_h",
+      "x": 1.0,
+      "y": 1.0,
+      "finger": "LR",
+      "home": true
+    },
+    {
+      "id": "LR_u",
+      "x": 1.0,
+      "y": 0.72,
+      "finger": "LR",
+      "awkward": 1.05
+    },
+    {
+      "id": "LR_d",
+      "x": 1.0,
+      "y": 1.3,
+      "finger": "LR",
+      "awkward": 1.15
+    },
+    {
+      "id": "LR_i",
+      "x": 1.34,
+      "y": 1.0,
+      "finger": "LR",
+      "awkward": 1.2
+    },
+    {
+      "id": "LM_h",
+      "x": 2.0,
+      "y": 1.0,
+      "finger": "LM",
+      "home": true
+    },
+    {
+      "id": "LM_u",
+      "x": 2.0,
+      "y": 0.72,
+      "finger": "LM",
+      "awkward": 1.05
+    },
+    {
+      "id": "LM_d",
+      "x": 2.0,
+      "y": 1.3,
+      "finger": "LM",
+      "awkward": 1.15
+    },
+    {
+      "id": "LM_i",
+      "x": 2.34,
+      "y": 1.0,
+      "finger": "LM",
+      "awkward": 1.2
+    },
+    {
+      "id": "LI_h",
+      "x": 3.0,
+      "y": 1.0,
+      "finger": "LI",
+      "home": true
+    },
+    {
+      "id": "LI_u",
+      "x": 3.0,
+      "y": 0.72,
+      "finger": "LI",
+      "awkward": 1.05
+    },
+    {
+      "id": "LI_d",
+      "x": 3.0,
+      "y": 1.3,
+      "finger": "LI",
+      "awkward": 1.15
+    },
+    {
+      "id": "LI_i",
+      "x": 3.34,
+      "y": 1.0,
+      "finger": "LI",
+      "awkward": 1.2
+    },
+    {
+      "id": "RI_h",
+      "x": 6.0,
+      "y": 1.0,
+      "finger": "RI",
+      "home": true
+    },
+    {
+      "id": "RI_u",
+      "x": 6.0,
+      "y": 0.72,
+      "finger": "RI",
+      "awkward": 1.05
+    },
+    {
+      "id": "RI_d",
+      "x": 6.0,
+      "y": 1.3,
+      "finger": "RI",
+      "awkward": 1.15
+    },
+    {
+      "id": "RI_i",
+      "x": 5.66,
+      "y": 1.0,
+      "finger": "RI",
+      "awkward": 1.2
+    },
+    {
+      "id": "RM_h",
+      "x": 7.0,
+      "y": 1.0,
+      "finger": "RM",
+      "home": true
+    },
+    {
+      "id": "RM_u",
+      "x": 7.0,
+      "y": 0.72,
+      "finger": "RM",
+      "awkward": 1.05
+    },
+    {
+      "id": "RM_d",
+      "x": 7.0,
+      "y": 1.3,
+      "finger": "RM",
+      "awkward": 1.15
+    },
+    {
+      "id": "RM_i",
+      "x": 6.66,
+      "y": 1.0,
+      "finger": "RM",
+      "awkward": 1.2
+    },
+    {
+      "id": "RR_h",
+      "x": 8.0,
+      "y": 1.0,
+      "finger": "RR",
+      "home": true
+    },
+    {
+      "id": "RR_u",
+      "x": 8.0,
+      "y": 0.72,
+      "finger": "RR",
+      "awkward": 1.05
+    },
+    {
+      "id": "RR_d",
+      "x": 8.0,
+      "y": 1.3,
+      "finger": "RR",
+      "awkward": 1.15
+    },
+    {
+      "id": "RR_i",
+      "x": 7.66,
+      "y": 1.0,
+      "finger": "RR",
+      "awkward": 1.2
+    },
+    {
+      "id": "RP_h",
+      "x": 9.0,
+      "y": 1.0,
+      "finger": "RP",
+      "home": true
+    },
+    {
+      "id": "RP_u",
+      "x": 9.0,
+      "y": 0.72,
+      "finger": "RP",
+      "awkward": 1.05
+    },
+    {
+      "id": "RP_d",
+      "x": 9.0,
+      "y": 1.3,
+      "finger": "RP",
+      "awkward": 1.15
+    },
+    {
+      "id": "RP_i",
+      "x": 8.66,
+      "y": 1.0,
+      "finger": "RP",
+      "awkward": 1.2
+    },
+    {
+      "id": "LT_a",
+      "x": 3.4,
+      "y": 2.0,
+      "finger": "LT",
+      "home": true
+    },
+    {
+      "id": "LT_b",
+      "x": 4.1,
+      "y": 2.15,
+      "finger": "LT",
+      "awkward": 1.15
+    },
+    {
+      "id": "RT_a",
+      "x": 5.6,
+      "y": 2.0,
+      "finger": "RT",
+      "home": true,
+      "pin": " "
+    },
+    {
+      "id": "RT_b",
+      "x": 4.9,
+      "y": 2.15,
+      "finger": "RT",
+      "awkward": 1.15
+    }
+  ]
+}

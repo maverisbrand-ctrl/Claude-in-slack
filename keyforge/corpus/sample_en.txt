@@ -1,0 +1,32 @@
+Most layout comparisons start from the wrong assumption. They take a flat board
+with evenly spaced keys, measure how far each finger travels, and declare the
+shorter distance better. That works right up until the hardware stops looking
+like a flat board, and then the whole ranking quietly becomes meaningless.
+
+What actually limits sustained typing is rarely distance. It is the same finger
+being asked to move twice in a row, and it is one weak finger carrying far more
+than its share of the work. A layout can look excellent on paper while routing a
+fifth of every keystroke through a pinky, and the paper will never say so
+because nothing in the usual scoring looks at the distribution of load.
+
+So the model here keeps those two things apart. Effort is what a single press
+costs: awkward position, weak finger, pay it every time. Fatigue is about
+balance, and it only cares whether each finger carries a share proportional to
+how strong it is. Raise the fatigue weight and the search will happily give up
+some travel to move work off the outer columns. Lower it and you get the
+classic distance minimising result. Neither is correct in the abstract, which is
+exactly the point of exposing both as knobs.
+
+The geometry file is where a device is described, and nothing else in the code
+knows what a keyboard looks like. Positions are in key spacing units, each key
+belongs to a finger, and every finger has one resting key. If the keys curl
+around the hand, the reach values shrink and the balance between components
+shifts on its own, without a single line of code changing. Remove a few keys for
+a trackball and the search simply works with what is left.
+
+Corpora are mixed by weight rather than by file size. Point it at your own
+writing, in whatever proportion of languages you actually use, and the result
+describes your typing rather than somebody else's benchmark. A layout tuned on
+English prose is a fine starting point and a poor final answer for anyone who
+spends half the day writing in another language, or writing code, which has a
+character distribution unlike either.

@@ -1,0 +1,34 @@
+Die eigentliche Frage ist nicht, wie schnell man tippen kann, sondern wo das
+Tippen überhaupt aufgehalten wird. Wer nur den Fingerweg misst, optimiert eine
+Größe, die nach einer Stunde Arbeit kaum noch die wichtigste ist. Interessanter
+wird es, wenn man die Last über die Finger verteilt betrachtet: ein kleiner
+Finger, der ein Fünftel aller Anschläge trägt, macht ein Layout unbrauchbar,
+auch wenn jede einzelne Taste günstig liegt.
+
+Ich schreibe den ganzen Tag gemischt. Notizen, Code, Nachrichten, längere Texte
+über Werkzeuge und darüber, wie sie zusammenspielen. Genau deshalb ergibt es
+wenig Sinn, ein Layout auf einen englischen Standardtext zu optimieren und dann
+zu hoffen, dass es für den eigenen Alltag passt. Die Umlaute ändern die
+Häufigkeiten spürbar, und das scharfe s taucht in meinem Text öfter auf als in
+jedem Korpus, den man fertig herunterladen kann.
+
+Ein Layout ist immer die Antwort auf eine Geometrie. Auf einer flachen Tastatur
+liegt jede Taste eine volle Einheit von der nächsten entfernt, und der Finger
+muss wirklich reisen. Bei einem Keypad, dessen Tasten sich um die Hand legen,
+bewegt sich der Finger kaum noch, er beugt sich nur. Damit verschiebt sich das
+ganze Gleichgewicht: Weglänge wird billig, und was übrig bleibt, sind
+Wiederholungen auf demselben Finger, Wechsel zwischen den Händen und die Frage,
+wie gleichmäßig sich die Arbeit verteilt.
+
+Man sollte solche Dinge nicht raten. Man baut ein kleines Modell, gibt ihm die
+eigene Geometrie und den eigenen Text, dreht an den Gewichten und schaut, was
+sich bewegt. Danach weiß man mehr als vorher, und zwar nicht, weil jemand es
+erklärt hat, sondern weil man es selbst durchgerechnet hat. Das gilt für
+Tastaturen genauso wie für alles andere, das man verbessern möchte.
+
+Wichtig ist der Unterschied zwischen Aufwand pro Anschlag und Ermüdung über die
+Zeit. Der erste Wert sagt, wie teuer eine einzelne Taste ist. Der zweite sagt,
+ob man nach vier Stunden noch tippen möchte. Zwei Layouts können beim ersten
+Wert gleich aussehen und beim zweiten weit auseinanderliegen. Wer den ganzen Tag
+schreibt, sollte das zweite Gewicht deutlich höher stellen und akzeptieren, dass
+die reine Weglänge dabei etwas schlechter wird.
